@@ -68,8 +68,12 @@ pub enum AppError {
     #[error("Unsupported note schema")]
     UnsupportedNoteSchema,
 
-    #[error("The zlijanote:id in the edited text does not match this note")]
-    NoteIdMismatch,
+    #[error("Note has no <style> in its <head> or no <body>")]
+    NoteStructureIsInvalid,
+
+    /// One problem per line, each naming its line, e.g. "HTML line 3: <script> is not allowed".
+    #[error("{0}")]
+    NoteContentIsInvalid(String),
 
     // System Errors
     #[error("I/O error: {0}")]

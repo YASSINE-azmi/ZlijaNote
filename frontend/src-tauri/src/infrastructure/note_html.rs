@@ -1,8 +1,9 @@
 //! Reads and writes the ZlijaNote metadata stored in a note's `<head>` (RFC-0004).
 //!
-//! shortcut: a focused reader for `<title>` and `<meta name content>` only, not a full
-//! HTML parser (e.g. a `<meta>` inside a comment is still read); replace with a real
-//! parser when milestone 6 adds the HTML whitelist.
+//! shortcut: a focused reader for `<title>`, `<meta name content>`, `<style>` and `<body>`,
+//! not a full HTML parser (e.g. a `<meta>` inside a comment is still read). Since RFC-0005
+//! the app owns the `<head>` (Code mode edits only the body and the CSS); revisit if users
+//! edit heads by hand outside the app.
 
 use std::collections::HashMap;
 use std::ops::Range;
@@ -116,6 +117,44 @@ pub fn set_updated(content: &str, updated_at: OffsetDateTime) -> Result<String, 
     let mut result = content.to_string();
     result.replace_range(meta.content, &format_time(updated_at)?);
     Ok(result)
+}
+
+/// The two parts a user edits in Code mode: the inside of `<body>` and of the `<style>`
+/// in `<head>`, exactly as they are in the file.
+pub fn split_parts(content: &str) -> Result<(String, String), AppError> {
+    let (body, style) = part_ranges(content)?;
+    Ok((content[body].to_string(), content[style].to_string()))
+}
+
+/// Returns `content` with the inside of `<body>` and `<style>` replaced; the rest of the
+/// file (doctype, metadata, attributes on `<body>`) stays byte for byte.
+pub fn replace_parts(content: &str, html: &str, css: &str) -> Result<String, AppError> {
+    let (body, style) = part_ranges(content)?;
+    let mut result = content.to_string();
+    // The body comes after the head, so replacing it first keeps the style range valid.
+    result.replace_range(body, html);
+    result.replace_range(style, css);
+    Ok(result)
+}
+
+/// Byte ranges of the inside of `<body>` and of the first `<style>` in `<head>`.
+fn part_ranges(content: &str) -> Result<(Range<usize>, Range<usize>), AppError> {
+    let lower = content.to_ascii_lowercase();
+    let head = head_range(content);
+    let open_end = |open: &str, from: usize, to: usize| {
+        let tag = from + lower[from..to].find(open)?;
+        Some(tag + lower[tag..].find('>')? + 1)
+    };
+
+    // `</style` cannot appear inside CSS, so the first one closes the block; the body may
+    // mention `</body` in text or comments, so the last one is the real end.
+    let style = open_end("<style", head.start, head.end)
+        .and_then(|start| Some(start..start + lower[start..head.end].find("</style")?))
+        .ok_or(AppError::NoteStructureIsInvalid)?;
+    let body = open_end("<body", head.end, content.len())
+        .and_then(|start| Some(start..start + lower[start..].rfind("</body")?))
+        .ok_or(AppError::NoteStructureIsInvalid)?;
+    Ok((body, style))
 }
 
 fn format_time(time: OffsetDateTime) -> Result<String, AppError> {
@@ -314,6 +353,26 @@ mod tests {
         assert!(matches!(
             parse_metadata(&untitled),
             Err(AppError::NoteMetadataIsInvalid)
+        ));
+    }
+
+    #[test]
+    fn test_split_and_replace_parts_keep_the_rest_byte_exact() {
+        let html = render_new_note(&sample()).unwrap();
+        assert_eq!(split_parts(&html).unwrap(), ("\n".into(), "\n".into()));
+
+        let body = "\n<p>the &lt;/body&gt; tag</p><!-- </body> -->\n";
+        let css = "\np { color: red }\n";
+        let replaced = replace_parts(&html, body, css).unwrap();
+
+        assert_eq!(split_parts(&replaced).unwrap(), (body.into(), css.into()));
+        let expected = html
+            .replace("<style>\n</style>", &format!("<style>{css}</style>"))
+            .replace("<body>\n</body>", &format!("<body>{body}</body>"));
+        assert_eq!(replaced, expected);
+        assert!(matches!(
+            split_parts("<html><head></head><body></body></html>"),
+            Err(AppError::NoteStructureIsInvalid)
         ));
     }
 

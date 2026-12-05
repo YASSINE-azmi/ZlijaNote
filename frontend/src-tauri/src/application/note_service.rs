@@ -33,16 +33,17 @@ impl NoteService {
         NoteRepository::list_notes(project)
     }
 
-    pub fn open_note(note_path: &Path) -> Result<(Note, String), AppError> {
+    pub fn open_note(note_path: &Path) -> Result<(Note, String, String), AppError> {
         NoteRepository::open_note(note_path)
     }
 
     pub fn save_note(
         note_path: &Path,
-        content: &str,
+        html: &str,
+        css: &str,
         now: OffsetDateTime,
     ) -> Result<Note, AppError> {
-        NoteRepository::save_note(note_path, content, now)
+        NoteRepository::save_note(note_path, html, css, now)
     }
 }
 

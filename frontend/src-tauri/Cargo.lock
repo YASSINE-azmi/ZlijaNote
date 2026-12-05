@@ -4749,6 +4749,7 @@ dependencies = [
 name = "zlijanote"
 version = "0.1.0"
 dependencies = [
+ "html5ever",
  "log",
  "serde",
  "serde_json",
