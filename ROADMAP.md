@@ -11,9 +11,9 @@ one maintainer, and the order matters more than the calendar.
 
 | | Milestone |
 |---|---|
-| **Now** | 3 — Project lifecycle (in review) |
-| **Next** | 4 — Foundations |
-| **Later** | 5 → 11, ending with the v0.1.0-alpha release |
+| **Now** | 5 — Notes core |
+| **Next** | 6 — Code modes and Preview |
+| **Later** | 7 → 11, ending with the v0.1.0-alpha release |
 
 ## How progress is measured
 
@@ -43,7 +43,7 @@ between launches.
 
 - Scenarios: 2
 
-### 🔄 3 — Project lifecycle
+### ✅ 3 — Project lifecycle
 
 Create, list, and open Projects inside a Workspace, with a versioned
 `project.zlija.json`. Project sidebar and Create Project dialog from the Figma
@@ -52,11 +52,12 @@ designs.
 - RFC: [0002 — Project Lifecycle](docs/decisions/0002-project-lifecycle.md)
 - Scenarios: 3 (without banner — the banner comes in milestone 8)
 
-### 4 — Foundations
+### ✅ 4 — Foundations
 
 Make the project easy to understand, build, and extend before the big features
 arrive.
 
+- RFC: [0003 — Theme and Settings](docs/decisions/0003-theme-and-settings.md)
 - Fix the README: `docs/` paths, the real development setup (`npm run tauri dev`)
 - Real package metadata in `Cargo.toml` (name, authors, license, repository)
 - First-run onboarding: explain Project and Note, then choose or create a Workspace
