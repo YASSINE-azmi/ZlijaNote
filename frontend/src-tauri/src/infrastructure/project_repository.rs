@@ -49,12 +49,17 @@ impl ProjectRepository {
     ) -> Result<Project, AppError> {
         let project_path = workspace.path().as_path().join(metadata.name.as_str());
 
-        if project_path.exists() {
-            return Err(AppError::ProjectAlreadyExists);
+        // create_dir is the existence check: it fails atomically if anything is already there,
+        // so the rollback below only ever removes a directory this call created.
+        match fs::create_dir(&project_path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                return Err(AppError::ProjectAlreadyExists);
+            }
+            Err(e) => return Err(e.into()),
         }
 
         let create_process = (|| -> Result<Project, AppError> {
-            fs::create_dir(&project_path)?;
             fs::create_dir(project_path.join(NOTES_DIRECTORY))?;
             fs::create_dir(project_path.join(ASSETS_DIRECTORY))?;
             fs::create_dir(project_path.join(HISTORY_DIRECTORY))?;
@@ -70,7 +75,7 @@ impl ProjectRepository {
             Self::open_project(&project_path)
         })();
 
-        if create_process.is_err() && project_path.exists() {
+        if create_process.is_err() {
             let _ = fs::remove_dir_all(&project_path);
         }
 
@@ -90,10 +95,9 @@ impl ProjectRepository {
         }
 
         let mut projects = Vec::new();
-        let entries = fs::read_dir(ws_path)?;
 
-        for entry in entries {
-            let entry = entry?;
+        // Unreadable entries are skipped so one bad entry cannot hide every valid Project.
+        for entry in fs::read_dir(ws_path)?.flatten() {
             let path = entry.path();
 
             if path.is_dir() {
@@ -106,7 +110,7 @@ impl ProjectRepository {
             }
         }
 
-        // TODO: Sort projects by metadata.updated_at descending before returning.
+        projects.sort_by_key(|p| p.metadata().name.as_str().to_lowercase());
         Ok(projects)
     }
 }
@@ -219,6 +223,50 @@ mod tests {
 
         let duplicate_res = ProjectRepository::create_project(&workspace, metadata);
         assert!(matches!(duplicate_res, Err(AppError::ProjectAlreadyExists)));
+    }
+
+    #[test]
+    fn test_create_project_never_removes_existing_folder() {
+        let temp = tempdir().unwrap();
+        let ws_name = WorkspaceName::new("My Workspace").unwrap();
+        let workspace = WorkspaceRepository::create_workspace(temp.path(), ws_name).unwrap();
+
+        let existing = workspace.path().as_path().join("Rust Learning");
+        fs::create_dir(&existing).unwrap();
+        fs::write(existing.join("user-file.txt"), "keep me").unwrap();
+
+        let metadata = ProjectMetadata::new(
+            ProjectName::new("Rust Learning").unwrap(),
+            String::new(),
+            time::OffsetDateTime::now_utc(),
+        );
+        let res = ProjectRepository::create_project(&workspace, metadata);
+
+        assert!(matches!(res, Err(AppError::ProjectAlreadyExists)));
+        assert!(existing.join("user-file.txt").exists());
+    }
+
+    #[test]
+    fn test_list_projects_sorted_by_name_case_insensitive() {
+        let temp = tempdir().unwrap();
+        let ws_name = WorkspaceName::new("My Workspace").unwrap();
+        let workspace = WorkspaceRepository::create_workspace(temp.path(), ws_name).unwrap();
+
+        for name in ["beta", "Alpha", "gamma"] {
+            let metadata = ProjectMetadata::new(
+                ProjectName::new(name).unwrap(),
+                String::new(),
+                time::OffsetDateTime::now_utc(),
+            );
+            ProjectRepository::create_project(&workspace, metadata).unwrap();
+        }
+
+        let names: Vec<String> = ProjectRepository::list_projects(&workspace)
+            .unwrap()
+            .iter()
+            .map(|p| p.metadata().name.as_str().to_string())
+            .collect();
+        assert_eq!(names, ["Alpha", "beta", "gamma"]);
     }
 
     #[test]

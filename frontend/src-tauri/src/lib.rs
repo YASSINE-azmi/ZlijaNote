@@ -18,7 +18,10 @@ pub fn run() {
             get_backend_status,
             commands::app_config_commands::load_app_config,
             commands::workspace_commands::create_workspace,
-            commands::workspace_commands::open_workspace
+            commands::workspace_commands::open_workspace,
+            commands::project_commands::create_project,
+            commands::project_commands::list_projects,
+            commands::project_commands::open_project
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

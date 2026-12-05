@@ -52,10 +52,10 @@ pub struct ProjectMetadata {
 
     pub banner_path: Option<PathBuf>,
 
-    #[serde(with = "time::serde::iso8601")]
+    #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
 
-    #[serde(with = "time::serde::iso8601")]
+    #[serde(with = "time::serde::rfc3339")]
     pub updated_at: OffsetDateTime,
 }
 
@@ -123,13 +123,14 @@ mod tests {
     #[test]
     fn test_project_metadata_serde_roundtrip() {
         let name = ProjectName::new("Rust Learning").unwrap();
-        let now = time::OffsetDateTime::now_utc();
+        let now = time::macros::datetime!(2026-09-06 12:00:00 UTC);
         let metadata = ProjectMetadata::new(name, "Learning Rust step by step".to_string(), now);
 
         let json_output =
             serde_json::to_string_pretty(&metadata).expect("Failed to serialize metadata");
 
         assert!(json_output.contains("\"schema_version\": 1"));
+        assert!(json_output.contains("\"created_at\": \"2026-09-06T12:00:00Z\""));
         assert!(json_output.contains("\"name\": \"Rust Learning\""));
 
         let deserialized: ProjectMetadata =

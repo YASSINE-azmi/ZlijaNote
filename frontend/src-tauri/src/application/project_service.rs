@@ -1,6 +1,7 @@
 //! ProjectService coordinates Project domain rules and ProjectRepository operations.
 //! It does not access filesystem or Tauri APIs directly.
 
+use std::path::Path;
 use time::OffsetDateTime;
 
 use crate::domain::project::{Project, ProjectMetadata, ProjectName};
@@ -32,6 +33,10 @@ impl ProjectService {
 
     pub fn list_projects(workspace: &Workspace) -> Result<Vec<Project>, AppError> {
         ProjectRepository::list_projects(workspace)
+    }
+
+    pub fn open_project(project_path: &Path) -> Result<Project, AppError> {
+        ProjectRepository::open_project(project_path)
     }
 }
 
