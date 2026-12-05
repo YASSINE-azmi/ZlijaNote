@@ -6,7 +6,7 @@
 
 ZlijaNote turns every note into a real, portable `.html` file: your note is a genuine HTML document with its own `<style>` in the `<head>`, openable in any browser, never locked into a proprietary format. What you make is what you see — freedom of code with the ease of visual building.
 
-**Status:** v0.1.0-alpha in active development. Not production-ready yet.
+**Status:** v0.1.0-alpha in active development. Not production-ready yet. See the [roadmap](ROADMAP.md) for what's next.
 
 ## Philosophy
 
