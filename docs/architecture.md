@@ -52,7 +52,7 @@ copyable, and easy to back up.
 
 ## The file layer (Rust)
 
-- Owns all read/write access to the workspace (`doc/file-format.md`).
+- Owns all read/write access to the workspace (`docs/file-format.md`).
 - Save path: on manual Save or real change (auto-save), write the new note file,
   move the previous version into `history/<note-id>/`, keep the last 30 versions
   per note (HTML only, no assets).
@@ -112,7 +112,7 @@ which parts will be read-only.
 - Deleting a section with many children may show a confirmation.
 - Undo is mandatory.
 
-## Security model (see `doc/security.md` for full details)
+## Security model (see `docs/security.md` for full details)
 
 - JavaScript inside a note: always rejected. `<script>` rejected. `onclick` /
   `onload` rejected.

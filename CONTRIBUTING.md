@@ -5,8 +5,8 @@ Thanks for your interest in contributing! ZlijaNote is a local-first visual note
 ## Ways to contribute
 
 - Report bugs or propose features via GitHub issues
-- Write or improve RFCs in `doc/decisions/`
-- Improve documentation in `doc/`
+- Write or improve RFCs in `docs/decisions/`
+- Improve documentation in `docs/`
 - Submit code for v0.1.0-alpha
 
 ## Ground rules
@@ -20,7 +20,7 @@ Thanks for your interest in contributing! ZlijaNote is a local-first visual note
 
 Significant design decisions — anything touching the file format, security model, editor behavior, or product scope — go through an RFC before code is written:
 
-1. Copy [`doc/decisions/0000-template.md`](doc/decisions/0000-template.md) to `doc/decisions/NNNN-title.md` (next number, lowercase-with-dashes).
+1. Copy [`docs/decisions/0000-template.md`](docs/decisions/0000-template.md) to `docs/decisions/NNNN-title.md` (next number, lowercase-with-dashes).
 2. Fill in summary, motivation, detailed design, trade-offs, alternatives, and open questions.
 3. Open a PR with status `Draft` or `Under Review`.
 4. Discussion happens on the PR. The project owner has the final say on every decision.
@@ -30,10 +30,7 @@ Small fixes (typos, bugs, refactors) don't need an RFC, but anything that change
 
 ## Development setup
 
-```bash
-git clone <repo-url> && cd ZlijaNote
-cargo run
-```
+See [Development in the README](README.md#development).
 
 ## Workflow
 
@@ -50,7 +47,7 @@ cargo run
 
 ## Testing
 
-v0.1 is considered "done" only when a brand-new user succeeds at the core scenarios listed in `doc/product-spec.md` — most importantly:
+v0.1 is considered "done" only when a brand-new user succeeds at the core scenarios listed in `docs/product-spec.md` — most importantly:
 
 - Installing on Arch Linux and opening the app
 - Creating a project, dragging components, editing HTML/CSS, and previewing

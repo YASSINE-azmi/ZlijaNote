@@ -8,7 +8,7 @@
 
 ## Related issue / RFC
 
-<!-- Link any related issue, RFC (doc/decisions/NNNN-title.md), or discussion. -->
+<!-- Link any related issue, RFC (docs/decisions/NNNN-title.md), or discussion. -->
 
 - Closes #
 

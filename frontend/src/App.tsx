@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import WelcomeScreen from "./components/WelcomeScreen";
 import ProjectList, { type ProjectResponse } from "./components/ProjectList";
+import SettingsScreen from "./components/SettingsScreen";
+import { applyTheme, type Theme } from "./theme";
 
 interface WorkspaceResponse {
   name: string;
@@ -12,6 +14,25 @@ export default function App() {
   const [workspace, setWorkspace] = useState<WorkspaceResponse | null>(null);
   const [project, setProject] = useState<ProjectResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<Theme>("system");
+  const [showSettings, setShowSettings] = useState(false);
+
+  useEffect(() => {
+    invoke<{ theme: Theme }>("load_app_config")
+      .then((config) => setTheme(config.theme))
+      .catch((err) => console.error("Failed to load theme:", err));
+  }, []);
+
+  useEffect(() => applyTheme(theme), [theme]);
+
+  async function handleThemeChange(next: Theme) {
+    setTheme(next);
+    try {
+      await invoke("set_theme", { request: { theme: next } });
+    } catch (e) {
+      setError(String(e));
+    }
+  }
 
   async function handleSelectWorkspace(folderPath: string) {
     setError(null);
@@ -43,21 +64,39 @@ export default function App() {
     </div>
   );
 
+  if (showSettings) {
+    return (
+      <div>
+        {errorBanner}
+        <SettingsScreen
+          theme={theme}
+          backLabel={workspace ? "Back to workspace" : "Back"}
+          onThemeChange={handleThemeChange}
+          onBack={() => setShowSettings(false)}
+        />
+      </div>
+    );
+  }
+
   if (!workspace) {
     return (
       <div>
         {errorBanner}
-        <WelcomeScreen onWorkspaceSelect={handleSelectWorkspace} />
+        <WelcomeScreen
+          onWorkspaceSelect={handleSelectWorkspace}
+          onOpenSettings={() => setShowSettings(true)}
+        />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f7f8f6] text-slate-900">
+    <div className="flex min-h-screen bg-page text-ink">
       <ProjectList
         workspace={workspace}
         activeProjectPath={project?.path ?? null}
         onOpenProject={handleOpenProject}
+        onOpenSettings={() => setShowSettings(true)}
         onSwitchWorkspace={() => {
           setProject(null);
           setWorkspace(null);
@@ -69,9 +108,9 @@ export default function App() {
         {errorBanner}
         {project && (
           <section className="flex flex-col gap-2 p-8">
-            <h1 className="text-3xl font-bold text-black">{project.name}</h1>
+            <h1 className="text-3xl font-bold">{project.name}</h1>
             {project.description && <p>{project.description}</p>}
-            <p className="text-sm text-[#68736c]">{project.path}</p>
+            <p className="text-sm text-muted">{project.path}</p>
           </section>
         )}
       </main>

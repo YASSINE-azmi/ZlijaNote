@@ -1,7 +1,7 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::application::app_config::AppConfig;
+use crate::application::app_config::{AppConfig, Theme};
 use crate::infrastructure::app_config_store::AppConfigStore;
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -10,6 +10,13 @@ pub struct AppConfigResponse {
     pub schema_version: u32,
     pub last_opened_workspace: Option<String>,
     pub recent_workspaces: Vec<String>,
+    pub theme: Theme,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SetThemeRequest {
+    pub theme: Theme,
 }
 
 impl From<AppConfig> for AppConfigResponse {
@@ -24,6 +31,7 @@ impl From<AppConfig> for AppConfigResponse {
                 .into_iter()
                 .map(|p| p.to_string_lossy().into_owned())
                 .collect(),
+            theme: config.theme,
         }
     }
 }
@@ -37,6 +45,22 @@ pub fn load_app_config(app: AppHandle) -> Result<AppConfigResponse, String> {
 
     let config = AppConfigStore::load(&config_dir)
         .map_err(|e| format!("Failed to load app config: {}", e))?;
+
+    Ok(config.into())
+}
+
+#[tauri::command]
+pub fn set_theme(app: AppHandle, request: SetThemeRequest) -> Result<AppConfigResponse, String> {
+    let config_dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|e| format!("Failed to resolve app config directory: {}", e))?;
+
+    let mut config = AppConfigStore::load(&config_dir)
+        .map_err(|e| format!("Failed to load app config: {}", e))?;
+    config.theme = request.theme;
+    AppConfigStore::save(&config_dir, &config)
+        .map_err(|e| format!("Failed to save app config: {}", e))?;
 
     Ok(config.into())
 }
@@ -55,6 +79,7 @@ mod tests {
                 PathBuf::from("/fake/path/Notes"),
                 PathBuf::from("/fake/path/Work"),
             ],
+            theme: Theme::Dark,
         };
 
         let response: AppConfigResponse = app_config.into();
@@ -71,6 +96,7 @@ mod tests {
                 "/fake/path/Work".to_string()
             ]
         );
+        assert_eq!(response.theme, Theme::Dark);
     }
 
     #[test]
@@ -82,6 +108,7 @@ mod tests {
                 "/fake/path/Notes".to_string(),
                 "/fake/path/Work".to_string(),
             ],
+            theme: Theme::Light,
         };
 
         let json_value = serde_json::to_value(&response).expect("Failed to serialize to JSON");
@@ -90,9 +117,18 @@ mod tests {
         assert_eq!(json_value["lastOpenedWorkspace"], "/fake/path/Notes");
         assert_eq!(json_value["recentWorkspaces"][0], "/fake/path/Notes");
         assert_eq!(json_value["recentWorkspaces"][1], "/fake/path/Work");
+        assert_eq!(json_value["theme"], "light");
 
         assert!(json_value.get("schema_version").is_none());
         assert!(json_value.get("last_opened_workspace").is_none());
         assert!(json_value.get("recent_workspaces").is_none());
+    }
+
+    #[test]
+    fn test_set_theme_request_deserializes() {
+        let request: SetThemeRequest = serde_json::from_str(r#"{"theme": "dark"}"#).unwrap();
+        assert_eq!(request.theme, Theme::Dark);
+
+        assert!(serde_json::from_str::<SetThemeRequest>(r#"{"theme": "blue"}"#).is_err());
     }
 }

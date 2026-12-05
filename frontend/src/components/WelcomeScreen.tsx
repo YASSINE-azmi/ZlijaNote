@@ -9,12 +9,20 @@ interface AppConfig {
 
 interface WelcomeScreenProps {
   onWorkspaceSelect: (folderPath: string) => void;
+  onOpenSettings: () => void;
 }
+
+const HOW_IT_WORKS = [
+  ["Workspace", "a folder you choose. All your projects live inside it."],
+  ["Project", "a folder for related notes, with its own assets, history, and trash."],
+  ["Note", "a real .html file you can open in any browser, even without ZlijaNote."],
+];
 
 export default function WelcomeScreen({
   onWorkspaceSelect,
+  onOpenSettings,
 }: WelcomeScreenProps) {
-  const [recentWorkspaces, setRecentWorkspaces] = useState<string[]>([]);
+  const [recentWorkspaces, setRecentWorkspaces] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
@@ -25,8 +33,11 @@ export default function WelcomeScreen({
       })
       .catch((err) => {
         console.error("Failed to load recent workspaces:", err);
+        setRecentWorkspaces([]);
       });
   }, []);
+
+  const isFirstRun = recentWorkspaces?.length === 0;
 
   const handleOpenFolder = async () => {
     setError(null);
@@ -47,81 +58,97 @@ export default function WelcomeScreen({
   };
 
   return (
-    <div className="relative min-h-screen bg-[#F7F8F6] px-6 py-6 font-sans text-slate-900">
+    <div className="relative min-h-screen bg-page px-6 py-6 font-sans text-ink">
       <button
-        className="absolute right-6 top-6 cursor-pointer p-2 text-slate-900 transition-opacity hover:opacity-70"
+        onClick={onOpenSettings}
+        className="absolute right-5 top-5 cursor-pointer transition-opacity hover:opacity-70"
         aria-label="Settings"
       >
-        <img src="/assets/setting_light.svg" alt="" className="h-6 w-6" />
+        <img src="/assets/setting_light.svg" alt="" width={36} height={36} className="dark:hidden" />
+        <img src="/assets/ui/settings-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
       </button>
 
-      <main className="mx-auto flex w-full max-w-[944px] flex-col items-start pt-0 sm:pt-20 lg:pt-20">
-        <div className="w-full">
-          <img
-            src="/assets/ZlijaNote-logo/Zlijanote-full-logo-nobg.svg"
-            alt="ZlijaNote"
-            className="h-auto w-full -ml-[60px]"
-          />
-        </div>
+      <main className="mx-auto flex w-full max-w-[944px] flex-col items-start pt-10 sm:pt-[188px]">
+        <img
+          src="/assets/ui/logo-full.svg"
+          alt="ZlijaNote"
+          width={943.662}
+          height={187.2}
+          className="h-auto w-full dark:hidden"
+        />
+        <img
+          src="/assets/ui/logo-full-dark.svg"
+          alt="ZlijaNote"
+          width={943.662}
+          height={187.2}
+          className="hidden h-auto w-full dark:block"
+        />
 
-        <section className="-mt-[100px] flex w-full flex-col gap-4">
-          <h2 className="text-[26px] font-medium tracking-tight text-[#1b2520]">
-            Welcome to ZlijaNote.
-          </h2>
-
-          <p className="text-[20px] font-medium leading-relaxed text-[#202923]">
+        <section className="mt-[38px] flex w-full flex-col">
+          <h1 className="text-[32px] font-medium">Welcome to ZlijaNote.</h1>
+          <p className="text-[24px] font-medium leading-[2]">
             A local-first workspace for your notes, projects, HTML, and CSS.
           </p>
 
-          {error && (
-            <p className="font-mono text-sm text-red-600">Error: {error}</p>
-          )}
+          {error && <p className="font-mono text-sm text-red-600">Error: {error}</p>}
 
-          <div className="mt-4 flex flex-col items-start gap-5 font-mono">
+          <div className="mt-[22px] flex flex-col items-start gap-[22px] font-mono">
             <button
               onClick={() => setIsCreateModalOpen(true)}
-              className="cursor-pointer rounded-2xl bg-[#087f38] px-4 py-2 font-mono text-[22px] font-bold text-white transition-colors hover:bg-[#0a6331]"
+              className="cursor-pointer rounded-2xl bg-primary px-4 py-2 text-[22px] font-bold text-on-primary transition-colors hover:bg-primary-hover"
             >
               Create Workspace
             </button>
 
             <button
               onClick={handleOpenFolder}
-              className="cursor-pointer rounded-2xl border border-gray-300 bg-transparent px-4 py-2 font-mono text-[22px] font-bold text-[#202923] transition-colors hover:bg-gray-100"
+              className="cursor-pointer rounded-2xl border border-line bg-transparent px-4 py-2 text-[22px] font-bold transition-colors hover:bg-hover"
             >
               Open Workspace
             </button>
           </div>
         </section>
 
-        <section className="mt-12 flex w-full flex-col gap-3 font-mono">
-          <h3 className="text-[20px] font-medium text-[#202923]">
-            Recent workspaces
-          </h3>
-
-          {recentWorkspaces.length === 0 ? (
-            <p className="text-[20px] text-[#6d7771]">
-              Your recent workspaces will appear here.
+        {isFirstRun && (
+          <section className="mt-10 flex w-full flex-col gap-3 font-mono" aria-labelledby="how-it-works">
+            <h2 id="how-it-works" className="text-[24px] font-medium leading-[2] dark:text-muted">
+              How ZlijaNote works
+            </h2>
+            <ul className="flex flex-col gap-2 text-[18px] text-muted">
+              {HOW_IT_WORKS.map(([term, description]) => (
+                <li key={term}>
+                  <span className="font-bold text-ink">{term}</span> — {description}
+                </li>
+              ))}
+            </ul>
+            <p className="text-[16px] text-muted">
+              Start by creating a Workspace. We suggest <code>Documents/ZlijaNote</code>.
             </p>
-          ) : (
+          </section>
+        )}
+
+        {recentWorkspaces && recentWorkspaces.length > 0 && (
+          <section className="mt-10 flex w-full flex-col gap-3 font-mono">
+            <h2 className="text-[24px] font-medium leading-[2] dark:text-muted">Recent workspaces</h2>
             <ul className="flex w-full flex-col gap-2">
               {recentWorkspaces.map((path) => (
                 <li key={path}>
                   <button
                     onClick={() => onWorkspaceSelect(path)}
-                    className="w-full cursor-pointer truncate rounded-lg px-3 py-2 text-left text-lg text-slate-800 transition-colors hover:bg-gray-200/50"
+                    className="w-full cursor-pointer truncate rounded-lg px-3 py-2 text-left text-lg text-muted transition-colors hover:bg-hover hover:text-ink"
                   >
                     {path}
                   </button>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        )}
       </main>
 
       {isCreateModalOpen && (
         <CreateWorkspaceModal
+          suggestDefaultName={isFirstRun}
           onClose={() => setIsCreateModalOpen(false)}
           onWorkspaceCreated={(workspacePath) => {
             setIsCreateModalOpen(false);

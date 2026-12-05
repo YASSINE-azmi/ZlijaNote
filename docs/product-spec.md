@@ -153,7 +153,7 @@ app may suggest a fix or offer Format, but never changes the source on its own.
 
 - Workspace location is chosen by the user (e.g. `~/Documents/ZlijaNote/`)
 - Each Project is a folder: `project.zlija.json`, `notes/`, `assets/`, `history/`,
-  `trash/` (details in `doc/file-format.md`)
+  `trash/` (details in `docs/file-format.md`)
 - Images and files live in the project's `assets/` folder
 - Project has a name, creation date, and a banner property
 - First run: onboarding explains Project and Note, asks to choose or create a
@@ -164,7 +164,7 @@ app may suggest a fix or offer Format, but never changes the source on its own.
 ## 8. Data, safety, and release
 
 - Version History: simple system, not full Git inside each note (see
-  `doc/file-format.md`)
+  `docs/file-format.md`)
 - Manual backup: "Backup Project" button produces a ZIP to a user-chosen folder
 - Automatic safety copy: keeps the last clean version before sensitive save
   operations (limited count, e.g. last 10 per note)

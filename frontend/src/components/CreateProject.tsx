@@ -74,7 +74,7 @@ export default function CreateProjectModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-project-title"
-        className="w-full max-w-[590px] rounded-2xl bg-[#f7f8f6] p-5 font-mono text-black shadow-2xl"
+        className="w-full max-w-[590px] rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
       >
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-[11px]">
@@ -92,9 +92,10 @@ export default function CreateProjectModal({
             onClick={onClose}
             disabled={busy}
             aria-label="Close create project dialog"
-            className="cursor-pointer rounded transition-colors hover:bg-[#e7eee8] disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <img src="/assets/ui/close.svg" alt="" width={36} height={36} />
+            <img src="/assets/ui/close.svg" alt="" width={36} height={36} className="dark:hidden" />
+            <img src="/assets/ui/close-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
           </button>
         </header>
 
@@ -112,7 +113,7 @@ export default function CreateProjectModal({
           onChange={(event) => setName(event.target.value)}
           onKeyDown={submitOnEnter}
           placeholder="Rust Learning"
-          className="mt-[3px] h-[30px] w-full max-w-[527px] rounded-lg border border-[#cdd5ce] bg-white px-[18px] text-[16px] outline-none placeholder:text-black/30 focus:border-[#087a32] focus:ring-2 focus:ring-[#087a32]/15"
+          className="mt-[3px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
 
         <label
@@ -127,10 +128,10 @@ export default function CreateProjectModal({
           onChange={(event) => setDescription(event.target.value)}
           onKeyDown={submitOnEnter}
           placeholder="Notes, examples, and experiments for learning Rust."
-          className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-[#cdd5ce] bg-white px-[18px] text-[16px] outline-none placeholder:text-black/30 focus:border-[#087a32] focus:ring-2 focus:ring-[#087a32]/15"
+          className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
 
-        <p className="mt-[11px] text-[14px] leading-[2] text-black/50">
+        <p className="mt-[11px] text-[14px] leading-[2] text-ink-soft">
           This project will be created in:{" "}
           <span className="font-medium">{workspaceName}</span>
         </p>
@@ -142,7 +143,7 @@ export default function CreateProjectModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="h-[30px] w-[100px] cursor-pointer rounded-lg bg-[#d9d9d9] text-[16px] font-bold transition-colors hover:bg-[#c9cec9] disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-[30px] w-[100px] cursor-pointer rounded-lg bg-neutral text-[16px] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -151,7 +152,7 @@ export default function CreateProjectModal({
             type="button"
             onClick={handleCreate}
             disabled={busy || !name.trim()}
-            className="h-[30px] w-[200px] cursor-pointer rounded-lg bg-[#087a32] text-[16px] font-bold text-white transition-colors hover:bg-[#066b2f] disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-[30px] w-[200px] cursor-pointer rounded-lg bg-primary text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Creating..." : "Create Project"}
           </button>
