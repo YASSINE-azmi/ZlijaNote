@@ -95,8 +95,8 @@ pub fn list_notes(request: ListNotesRequest) -> Result<Vec<NoteResponse>, String
     let project = ProjectService::open_project(Path::new(&request.project_path))
         .map_err(|e| format!("Failed to open project: {}", e))?;
 
-    let notes = NoteService::list_notes(&project)
-        .map_err(|e| format!("Failed to list notes: {}", e))?;
+    let notes =
+        NoteService::list_notes(&project).map_err(|e| format!("Failed to list notes: {}", e))?;
 
     Ok(notes.into_iter().map(Into::into).collect())
 }

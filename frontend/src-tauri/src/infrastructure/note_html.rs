@@ -183,7 +183,10 @@ fn meta_tags(content: &str, head: Range<usize>) -> Vec<MetaTag> {
             .iter()
             .find(|(n, _)| n == "name")
             .map(|(_, v)| content[v.clone()].trim().to_ascii_lowercase());
-        let value = attrs.iter().find(|(n, _)| n == "content").map(|(_, v)| v.clone());
+        let value = attrs
+            .iter()
+            .find(|(n, _)| n == "content")
+            .map(|(_, v)| v.clone());
         if let (Some(name), Some(content)) = (name, value) {
             tags.push(MetaTag { name, content });
         }
@@ -316,9 +319,10 @@ mod tests {
 
     #[test]
     fn test_set_updated_changes_only_that_value() {
-        let html = render_new_note(&sample())
-            .unwrap()
-            .replace("<body>\n</body>", "<body>\n<p class='x'>  keep   me </p>\n</body>");
+        let html = render_new_note(&sample()).unwrap().replace(
+            "<body>\n</body>",
+            "<body>\n<p class='x'>  keep   me </p>\n</body>",
+        );
 
         let updated = set_updated(&html, datetime!(2027-01-01 08:00:00 UTC)).unwrap();
 

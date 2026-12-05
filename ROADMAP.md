@@ -11,9 +11,9 @@ one maintainer, and the order matters more than the calendar.
 
 | | Milestone |
 |---|---|
-| **Now** | 5 — Notes core |
-| **Next** | 6 — Code modes and Preview |
-| **Later** | 7 → 11, ending with the v0.1.0-alpha release |
+| **Now** | 6 — Code modes and Preview |
+| **Next** | 7 — Visual editor |
+| **Later** | 8 → 11, ending with the v0.1.0-alpha release |
 
 ## How progress is measured
 
@@ -65,11 +65,11 @@ arrive.
   shared design tokens (colors, spacing, type) and used by every screen
 - Scenarios: 2 (completed as a first-run flow)
 
-### 5 — Notes core
+### ✅ 5 — Notes core
 
 Notes as real, portable `.html` files — the heart of ZlijaNote.
 
-- RFC: note file format and metadata in `<head>` (see [`docs/file-format.md`](docs/file-format.md))
+- RFC: [0004 — Notes Core](docs/decisions/0004-notes-core.md)
 - Create an empty note, list a project's notes, open, save, and reopen
 - Automatic safety copy before each save, so a bad save never loses the last
   good version
@@ -79,6 +79,7 @@ Notes as real, portable `.html` files — the heart of ZlijaNote.
 
 Write HTML and CSS by hand, safely.
 
+- Auto-save (postponed from milestone 5 so history only records finished changes)
 - HTML mode with the supported-tags whitelist: unsupported tags show a warning,
   and the user's code is never deleted
 - CSS mode: saved exactly as written; invalid CSS gets a clear error without
