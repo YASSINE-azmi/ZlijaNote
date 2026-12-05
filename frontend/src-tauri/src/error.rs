@@ -52,6 +52,25 @@ pub enum AppError {
     #[error("Unsupported project schema")]
     UnsupportedProjectSchema,
 
+    // Note Errors
+    #[error("Note title cannot be empty")]
+    NoteTitleIsEmpty,
+
+    #[error("Note not found")]
+    NoteNotFound,
+
+    #[error("Note path is not inside a project's notes folder")]
+    NotePathIsInvalid,
+
+    #[error("Note metadata is missing or invalid (title, zlijanote:id, dates)")]
+    NoteMetadataIsInvalid,
+
+    #[error("Unsupported note schema")]
+    UnsupportedNoteSchema,
+
+    #[error("The zlijanote:id in the edited text does not match this note")]
+    NoteIdMismatch,
+
     // System Errors
     #[error("I/O error: {0}")]
     IoError(#[from] std::io::Error),

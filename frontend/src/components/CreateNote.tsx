@@ -1,0 +1,165 @@
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+
+import type { NoteResponse } from "../notes";
+
+interface CreateNoteModalProps {
+  projectName: string;
+  projectPath: string;
+  onClose: () => void;
+  onNoteCreated: (note: NoteResponse) => void;
+}
+
+export default function CreateNoteModal({
+  projectName,
+  projectPath,
+  onClose,
+  onNoteCreated,
+}: CreateNoteModalProps) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !busy) {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [busy, onClose]);
+
+  const handleCreate = async () => {
+    if (!name.trim()) {
+      setError("Please enter a note title.");
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+
+    try {
+      const note = await invoke<NoteResponse>("create_note", {
+        request: { projectPath, title: name, description },
+      });
+      onNoteCreated(note);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitOnEnter = (event: { key: string }) => {
+    if (event.key === "Enter" && !busy) {
+      handleCreate();
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[1px]"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !busy) {
+          onClose();
+        }
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-note-title"
+        className="w-full max-w-[590px] rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
+      >
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-[11px]">
+            <img src="/assets/ui/dialog-logo.svg" alt="" width={36} height={36} />
+            <h2
+              id="create-note-title"
+              className="text-[20px] font-medium leading-[2]"
+            >
+              New Note
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            aria-label="Close new note dialog"
+            className="cursor-pointer rounded transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <img src="/assets/ui/close.svg" alt="" width={36} height={36} className="dark:hidden" />
+            <img src="/assets/ui/close-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
+          </button>
+        </header>
+
+        <p className="mt-[26px] text-[16px] leading-[1.5]">
+          Create a blank note, saved as a real .html file.
+        </p>
+
+        <label htmlFor="note-title" className="mt-[10px] block text-[16px] leading-[2]">
+          Title
+        </label>
+        <input
+          id="note-title"
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={submitOnEnter}
+          placeholder="Rust Ownership"
+          className="mt-[3px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+        />
+
+        <label
+          htmlFor="note-description"
+          className="mt-[11px] block text-[16px] leading-[2]"
+        >
+          Description — optional
+        </label>
+        <input
+          id="note-description"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          onKeyDown={submitOnEnter}
+          placeholder="Moves, borrowing, and references."
+          className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+        />
+
+        <p className="mt-[11px] text-[14px] leading-[2] text-ink-soft">
+          This note will be created in:{" "}
+          <span className="font-medium">{projectName}</span>
+        </p>
+
+        {error && <p className="mt-2 text-sm text-red-600">Error: {error}</p>}
+
+        <footer className="mt-[24px] flex items-center justify-between pl-[85px] pr-[51px]">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="h-[30px] w-[100px] cursor-pointer rounded-lg bg-neutral text-[16px] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCreate}
+            disabled={busy || !name.trim()}
+            className="h-[30px] w-[200px] cursor-pointer rounded-lg bg-primary text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? "Creating..." : "Create Note"}
+          </button>
+        </footer>
+      </section>
+    </div>
+  );
+}

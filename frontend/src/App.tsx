@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { ask } from "@tauri-apps/plugin-dialog";
 import WelcomeScreen from "./components/WelcomeScreen";
 import ProjectList, { type ProjectResponse } from "./components/ProjectList";
 import SettingsScreen from "./components/SettingsScreen";
+import NoteSidebar from "./components/NoteSidebar";
+import NoteEditor from "./components/NoteEditor";
 import { applyTheme, type Theme } from "./theme";
 
 interface WorkspaceResponse {
@@ -16,6 +19,27 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme>("system");
   const [showSettings, setShowSettings] = useState(false);
+  const [notePath, setNotePath] = useState<string | null>(null);
+  const [noteDirty, setNoteDirty] = useState(false);
+  const [notesVersion, setNotesVersion] = useState(0);
+  const handleDirtyChange = useCallback((dirty: boolean) => setNoteDirty(dirty), []);
+
+  /** Every navigation away from the open note goes through here so edits are never dropped silently. */
+  async function confirmLeaveNote(): Promise<boolean> {
+    if (!noteDirty) return true;
+    const leave = await ask("This note has unsaved changes. Leave without saving?", {
+      title: "Unsaved changes",
+      kind: "warning",
+      okLabel: "Leave without saving",
+      cancelLabel: "Keep editing",
+    });
+    if (leave) setNoteDirty(false);
+    return leave;
+  }
+
+  async function openSettings() {
+    if (await confirmLeaveNote()) setShowSettings(true);
+  }
 
   useEffect(() => {
     invoke<{ theme: Theme }>("load_app_config")
@@ -53,6 +77,7 @@ export default function App() {
         request: { projectPath },
       });
       setProject(res);
+      setNotePath(null);
     } catch (e) {
       setError(String(e));
     }
@@ -90,29 +115,54 @@ export default function App() {
     );
   }
 
+  if (project) {
+    return (
+      <div className="flex min-h-screen bg-page text-ink">
+        <NoteSidebar
+          project={project}
+          activeNotePath={notePath}
+          refreshKey={notesVersion}
+          onOpenSettings={openSettings}
+          onOpenNote={async (path) => {
+            if (path !== notePath && (await confirmLeaveNote())) setNotePath(path);
+          }}
+          onBack={async () => {
+            if (!(await confirmLeaveNote())) return;
+            setNotePath(null);
+            setProject(null);
+          }}
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          {errorBanner}
+          {notePath ? (
+            <NoteEditor
+              key={notePath}
+              notePath={notePath}
+              onDirtyChange={handleDirtyChange}
+              onSaved={() => setNotesVersion((v) => v + 1)}
+            />
+          ) : (
+            <p className="m-auto font-mono text-muted">Open a note or create a new one.</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen bg-page text-ink">
       <ProjectList
         workspace={workspace}
-        activeProjectPath={project?.path ?? null}
+        activeProjectPath={null}
         onOpenProject={handleOpenProject}
         onOpenSettings={() => setShowSettings(true)}
-        onSwitchWorkspace={() => {
-          setProject(null);
-          setWorkspace(null);
-        }}
+        onSwitchWorkspace={() => setWorkspace(null)}
       />
 
-      {/* shortcut: placeholder until the Project Dashboard milestone */}
-      <main className="flex-1 font-mono">
+      <main className="flex flex-1 flex-col font-mono">
         {errorBanner}
-        {project && (
-          <section className="flex flex-col gap-2 p-8">
-            <h1 className="text-3xl font-bold">{project.name}</h1>
-            {project.description && <p>{project.description}</p>}
-            <p className="text-sm text-muted">{project.path}</p>
-          </section>
-        )}
+        <p className="m-auto text-muted">Open a project or create a new one.</p>
       </main>
     </div>
   );
