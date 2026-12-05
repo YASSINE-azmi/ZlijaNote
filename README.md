@@ -79,21 +79,32 @@ HTML document
 
 ## Development
 
-Prerequisites: Rust (stable), Cargo.
+Prerequisites: [Rust](https://rustup.rs) (stable), [Node.js](https://nodejs.org) 24+, and the
+[Tauri system dependencies](https://tauri.app/start/prerequisites/) for your OS.
 
 ```bash
-git clone <repo-url> && cd ZlijaNote
-cargo run
+git clone https://github.com/YASSINE-azmi/ZlijaNote.git
+cd ZlijaNote/frontend
+npm ci
+npm run tauri dev
 ```
 
-Project documentation lives in [`doc/`](doc/):
+Before opening a pull request, run the same checks as CI from `frontend/src-tauri`:
 
-- `doc/product-spec.md` — product specification for v0.1.0-alpha
-- `doc/file-format.md` — `project.zlija.json` and HTML metadata format
-- `doc/architecture.md` — Rust/Tauri, editor UI, and file layer architecture
-- `doc/security.md` — sandbox and iframe policies
-- `doc/ui-flow.md` — main screens and navigation
-- `doc/decisions/` — RFCs for significant design decisions
+```bash
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D clippy::all
+cargo test
+```
+
+Project documentation lives in [`docs/`](docs/):
+
+- `docs/product-spec.md` — product specification for v0.1.0-alpha
+- `docs/file-format.md` — `project.zlija.json` and HTML metadata format
+- `docs/architecture.md` — Rust/Tauri, editor UI, and file layer architecture
+- `docs/security.md` — sandbox and iframe policies
+- `docs/ui-flow.md` — main screens and navigation
+- `docs/decisions/` — RFCs for significant design decisions
 
 ## UI/UX
 
@@ -101,7 +112,7 @@ Project documentation lives in [`doc/`](doc/):
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Design decisions follow an RFC process documented in `doc/decisions/0000-template.md`.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Design decisions follow an RFC process documented in `docs/decisions/0000-template.md`.
 
 ## License
 

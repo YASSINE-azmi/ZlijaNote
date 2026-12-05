@@ -106,6 +106,6 @@ sites, fonts, or scripts.
 
 ## 8. Related documents
 
-- `doc/architecture.md` — sandboxing in the editor and preview architecture
-- `doc/file-format.md` — supported HTML whitelist and embed restrictions
-- `doc/product-spec.md` — v0.1.0-alpha scope and definition of done
+- `docs/architecture.md` — sandboxing in the editor and preview architecture
+- `docs/file-format.md` — supported HTML whitelist and embed restrictions
+- `docs/product-spec.md` — v0.1.0-alpha scope and definition of done

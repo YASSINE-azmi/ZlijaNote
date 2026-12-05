@@ -1,14 +1,12 @@
 [package]
-name = "app"
+name = "zlijanote"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
-repository = ""
+description = "A local-first visual HTML/CSS note editor for developers"
+authors = ["Yassine Azmi"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/YASSINE-azmi/ZlijaNote"
 edition = "2021"
 rust-version = "1.77.2"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
 name = "app_lib"

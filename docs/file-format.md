@@ -58,7 +58,7 @@ Project is a plain folder inside it.
 | `trash/` | Deleted notes, recoverable |
 
 Application configuration and internal data live outside the workspace (see
-`doc/architecture.md`), so the workspace contains only user files.
+`docs/architecture.md`), so the workspace contains only user files.
 
 ## The note format
 
@@ -101,7 +101,7 @@ HTML read-only.
 - **Developer content:** `pre`, `code`
 - **Interactive:** `button`, `input[type="checkbox"]`, `label`
 - **Embed:** `iframe` — restricted and only via the dedicated Embed block with a
-  trusted domains list (see `doc/security.md`)
+  trusted domains list (see `docs/security.md`)
 
 Not allowed in v0.1: `script`, event handlers (`onclick`, `onload`, …), form
 submission, external scripts, and JavaScript of any kind.

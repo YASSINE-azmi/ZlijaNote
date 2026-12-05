@@ -101,7 +101,7 @@ Layout of Design Mode:
   never inline styles
 - **Save:** Auto-save + manual Save button
 
-Editor behavior contract (from `doc/product-spec.md`):
+Editor behavior contract (from `docs/product-spec.md`):
 
 - Supported HTML stays visually editable
 - Unsupported HTML: warning appears, no automatic conversion, shows in Preview
