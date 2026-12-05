@@ -17,6 +17,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_backend_status,
             commands::app_config_commands::load_app_config,
+            commands::app_config_commands::set_theme,
             commands::workspace_commands::create_workspace,
             commands::workspace_commands::open_workspace,
             commands::project_commands::create_project,

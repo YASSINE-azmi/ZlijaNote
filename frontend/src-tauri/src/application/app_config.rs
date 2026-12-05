@@ -4,11 +4,23 @@ use std::path::PathBuf;
 pub const MAX_RECENT_WORKSPACES: usize = 10;
 pub const APP_CONFIG_SCHEMA_VERSION: u32 = 1;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    Light,
+    Dark,
+    #[default]
+    System,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppConfig {
     pub schema_version: u32,
     pub last_opened_workspace: Option<PathBuf>,
     pub recent_workspaces: Vec<PathBuf>,
+    // Optional so config files written before the theme setting still load.
+    #[serde(default)]
+    pub theme: Theme,
 }
 
 impl Default for AppConfig {
@@ -17,6 +29,7 @@ impl Default for AppConfig {
             schema_version: APP_CONFIG_SCHEMA_VERSION,
             last_opened_workspace: None,
             recent_workspaces: Vec::new(),
+            theme: Theme::System,
         }
     }
 }
@@ -129,5 +142,26 @@ mod tests {
             serde_json::from_str(&json).expect("Failed to deserialize AppConfig");
 
         assert_eq!(config, deserialized);
+    }
+
+    #[test]
+    fn test_config_without_theme_defaults_to_system() {
+        let json = r#"{"schema_version": 1, "recent_workspaces": []}"#;
+
+        let config: AppConfig = serde_json::from_str(json).unwrap();
+
+        assert_eq!(config.theme, Theme::System);
+    }
+
+    #[test]
+    fn test_theme_serializes_lowercase() {
+        let config = AppConfig {
+            theme: Theme::Dark,
+            ..AppConfig::default()
+        };
+
+        let json = serde_json::to_value(&config).unwrap();
+
+        assert_eq!(json["theme"], "dark");
     }
 }

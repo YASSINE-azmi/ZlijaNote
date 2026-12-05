@@ -1,1 +1,71 @@
 @import "tailwindcss";
+
+/* `dark:` follows the app's own theme setting, not only the OS preference. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Zellige palette, taken from the light and dark Figma frames. */
+:root {
+  --zn-page: #f7f8f6;
+  --zn-panel: #eef1ee;
+  --zn-line: #d9e0da;
+  --zn-ink: #17201b;
+  --zn-ink-soft: rgb(0 0 0 / 0.5);
+  --zn-ink-faint: rgb(0 0 0 / 0.31);
+  --zn-muted: #68736c;
+  --zn-field: #ffffff;
+  --zn-field-line: #cdd5ce;
+  --zn-neutral: #d9d9d9;
+  --zn-hover: #e4e9e4;
+  --zn-row: #ebebeb;
+  --zn-primary: #087a32;
+  --zn-primary-hover: #066b2f;
+  --zn-on-primary: #ffffff;
+  --zn-card: #ffffff;
+  --zn-card-ink: #000000;
+  --zn-banner: #d9e0da;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --zn-page: #161a18;
+  --zn-panel: #1e2420;
+  --zn-line: #374139;
+  --zn-ink: #f4f3ed;
+  --zn-ink-soft: rgb(255 255 255 / 0.5);
+  --zn-ink-faint: rgb(255 255 255 / 0.31);
+  --zn-muted: #aab4ad;
+  --zn-field: #1e2420;
+  --zn-neutral: #1e2420;
+  --zn-hover: #262e29;
+  --zn-row: #161a18;
+  --zn-on-primary: #f4f3ed;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-page: var(--zn-page);
+  --color-panel: var(--zn-panel);
+  --color-line: var(--zn-line);
+  --color-ink: var(--zn-ink);
+  --color-ink-soft: var(--zn-ink-soft);
+  --color-ink-faint: var(--zn-ink-faint);
+  --color-muted: var(--zn-muted);
+  --color-field: var(--zn-field);
+  --color-field-line: var(--zn-field-line);
+  --color-neutral: var(--zn-neutral);
+  --color-hover: var(--zn-hover);
+  --color-row: var(--zn-row);
+  --color-primary: var(--zn-primary);
+  --color-primary-hover: var(--zn-primary-hover);
+  --color-on-primary: var(--zn-on-primary);
+  --color-card: var(--zn-card);
+  --color-card-ink: var(--zn-card-ink);
+  --color-banner: var(--zn-banner);
+}
+
+body {
+  background-color: var(--zn-page);
+  color: var(--zn-ink);
+}

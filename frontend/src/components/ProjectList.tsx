@@ -17,6 +17,7 @@ interface ProjectListProps {
   activeProjectPath: string | null;
   onOpenProject: (projectPath: string) => void;
   onSwitchWorkspace: () => void;
+  onOpenSettings: () => void;
 }
 
 export default function ProjectList({
@@ -24,6 +25,7 @@ export default function ProjectList({
   activeProjectPath,
   onOpenProject,
   onSwitchWorkspace,
+  onOpenSettings,
 }: ProjectListProps) {
   const [projects, setProjects] = useState<ProjectResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -43,14 +45,15 @@ export default function ProjectList({
   useEffect(loadProjects, [loadProjects]);
 
   return (
-    <aside className="flex h-screen w-[270px] shrink-0 flex-col bg-[#eef1ee] font-mono text-[#17201b]">
-      <img src="/assets/ui/sidebar-header.svg" alt="ZlijaNote" width={270} height={80} />
+    <aside className="flex h-screen w-[270px] shrink-0 flex-col bg-panel font-mono text-ink">
+      <img src="/assets/ui/sidebar-header.svg" alt="ZlijaNote" width={270} height={80} className="dark:hidden" />
+      <img src="/assets/ui/sidebar-header-dark.svg" alt="ZlijaNote" width={270} height={80} className="hidden dark:block" />
 
       <button
         type="button"
         onClick={onSwitchWorkspace}
         title={`${workspace.path} — switch workspace`}
-        className="-mt-0.5 flex h-[60px] cursor-pointer items-center justify-between border border-[#d9e0da] px-4 text-left transition-colors hover:bg-[#e4e9e4]"
+        className="-mt-0.5 flex h-[60px] cursor-pointer items-center justify-between border border-line px-4 text-left transition-colors hover:bg-hover"
       >
         <span className="truncate text-[24px] font-bold uppercase tracking-[0.48px]">
           {workspace.name}
@@ -60,7 +63,14 @@ export default function ProjectList({
           alt=""
           width={14}
           height={23}
-          className="shrink-0 -rotate-90"
+          className="shrink-0 -rotate-90 dark:hidden"
+        />
+        <img
+          src="/assets/ui/chevron-dark.svg"
+          alt=""
+          width={14}
+          height={23}
+          className="hidden shrink-0 -rotate-90 dark:block"
         />
       </button>
 
@@ -70,9 +80,10 @@ export default function ProjectList({
           type="button"
           onClick={() => setIsCreateModalOpen(true)}
           aria-label="Create project"
-          className="cursor-pointer rounded p-0.5 transition-colors hover:bg-[#e4e9e4]"
+          className="cursor-pointer rounded p-0.5 transition-colors hover:bg-hover"
         >
-          <img src="/assets/ui/plus.svg" alt="" width={26} height={26} />
+          <img src="/assets/ui/plus.svg" alt="" width={26} height={26} className="dark:hidden" />
+          <img src="/assets/ui/plus-dark.svg" alt="" width={26} height={26} className="hidden dark:block" />
         </button>
       </div>
 
@@ -80,7 +91,7 @@ export default function ProjectList({
 
       <ul className="mt-[13px] flex min-h-0 flex-1 flex-col gap-[11px] overflow-y-auto px-[10px] pb-4">
         {projects.length === 0 && !error && (
-          <li className="px-2 text-sm text-[#68736c]">No projects yet.</li>
+          <li className="px-2 text-sm text-muted">No projects yet.</li>
         )}
         {projects.map((project) => (
           <li key={project.id}>
@@ -88,20 +99,20 @@ export default function ProjectList({
               type="button"
               onClick={() => onOpenProject(project.path)}
               aria-current={project.path === activeProjectPath}
-              className={`flex h-[142px] w-full cursor-pointer flex-col rounded-lg border bg-white p-[6.4px] text-left transition-shadow hover:shadow-md ${
+              className={`flex h-[142px] w-full cursor-pointer flex-col rounded-lg border bg-card p-[6.4px] text-card-ink text-left transition-shadow hover:shadow-md ${
                 project.path === activeProjectPath
-                  ? "border-[#087a32] ring-1 ring-[#087a32]"
-                  : "border-[#d9e0da]/50"
+                  ? "border-primary ring-1 ring-primary"
+                  : "border-banner/50"
               }`}
             >
-              <div className="h-16 w-full shrink-0 rounded-lg bg-[#d9e0da]" />
-              <p className="mt-[4px] truncate px-[10.7px] text-[16px] font-medium text-black">
+              <div className="h-16 w-full shrink-0 rounded-lg bg-banner" />
+              <p className="mt-[4px] truncate px-[10.7px] text-[16px] font-medium">
                 {project.name}
               </p>
-              <p className="truncate px-[10.7px] text-[10px] tracking-[-0.4px] text-black">
+              <p className="truncate px-[10.7px] text-[10px] tracking-[-0.4px]">
                 {project.description}
               </p>
-              <p className="mt-auto self-end px-1 text-[10px] font-medium text-[#68736c]">
+              <p className="mt-auto self-end px-1 text-[10px] font-medium text-muted">
                 {/* RFC 3339 date → design's yyyy/mm/dd */}
                 {project.updatedAt.slice(0, 10).replaceAll("-", "/")}
               </p>
@@ -112,10 +123,12 @@ export default function ProjectList({
 
       <button
         type="button"
+        onClick={onOpenSettings}
         aria-label="Settings"
         className="m-5 mt-auto w-fit cursor-pointer transition-opacity hover:opacity-70"
       >
-        <img src="/assets/setting_light.svg" alt="" width={36} height={36} />
+        <img src="/assets/setting_light.svg" alt="" width={36} height={36} className="dark:hidden" />
+        <img src="/assets/ui/settings-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
       </button>
 
       {isCreateModalOpen && (
