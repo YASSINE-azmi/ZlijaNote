@@ -1,0 +1,143 @@
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::application::project_service::{CreateProjectInput, ProjectService};
+use crate::domain::project::Project;
+use crate::infrastructure::workspace_repository::WorkspaceRepository;
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateProjectRequest {
+    pub workspace_path: String,
+    pub name: String,
+    pub description: String,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ListProjectsRequest {
+    pub workspace_path: String,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenProjectRequest {
+    pub project_path: String,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectResponse {
+    pub id: Uuid,
+    pub name: String,
+    pub description: String,
+    pub banner_path: Option<PathBuf>,
+    pub path: String,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    pub updated_at: OffsetDateTime,
+}
+
+impl From<Project> for ProjectResponse {
+    fn from(project: Project) -> Self {
+        let path = project.path().to_string_lossy().into_owned();
+        let metadata = project.metadata().clone();
+        Self {
+            id: metadata.project_id,
+            name: metadata.name.as_str().to_string(),
+            description: metadata.description,
+            banner_path: metadata.banner_path,
+            path,
+            created_at: metadata.created_at,
+            updated_at: metadata.updated_at,
+        }
+    }
+}
+
+#[tauri::command]
+pub fn create_project(request: CreateProjectRequest) -> Result<ProjectResponse, String> {
+    let workspace = WorkspaceRepository::open_workspace(Path::new(&request.workspace_path))
+        .map_err(|e| format!("Failed to open workspace: {}", e))?;
+
+    let input = CreateProjectInput {
+        name: request.name,
+        description: request.description,
+    };
+
+    let project = ProjectService::create_project(&workspace, input, OffsetDateTime::now_utc())
+        .map_err(|e| format!("Failed to create project: {}", e))?;
+
+    Ok(project.into())
+}
+
+#[tauri::command]
+pub fn list_projects(request: ListProjectsRequest) -> Result<Vec<ProjectResponse>, String> {
+    let workspace = WorkspaceRepository::open_workspace(Path::new(&request.workspace_path))
+        .map_err(|e| format!("Failed to open workspace: {}", e))?;
+
+    let projects = ProjectService::list_projects(&workspace)
+        .map_err(|e| format!("Failed to list projects: {}", e))?;
+
+    Ok(projects.into_iter().map(Into::into).collect())
+}
+
+#[tauri::command]
+pub fn open_project(request: OpenProjectRequest) -> Result<ProjectResponse, String> {
+    let project = ProjectService::open_project(Path::new(&request.project_path))
+        .map_err(|e| format!("Failed to open project: {}", e))?;
+
+    Ok(project.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_project_requests_deserialize_from_camel_case_json() {
+        let create: CreateProjectRequest = serde_json::from_str(
+            r#"{"workspacePath": "/ws", "name": "Rust Learning", "description": "d"}"#,
+        )
+        .unwrap();
+        assert_eq!(create.workspace_path, "/ws");
+        assert_eq!(create.name, "Rust Learning");
+
+        let list: ListProjectsRequest =
+            serde_json::from_str(r#"{"workspacePath": "/home/user/ws"}"#).unwrap();
+        assert_eq!(list.workspace_path, "/home/user/ws");
+
+        let open: OpenProjectRequest =
+            serde_json::from_str(r#"{"projectPath": "/ws/Rust Learning"}"#).unwrap();
+        assert_eq!(open.project_path, "/ws/Rust Learning");
+    }
+
+    #[test]
+    fn test_create_list_open_round_trip_and_camel_case_response() {
+        let temp = tempdir().unwrap();
+        let workspace_path = temp.path().to_string_lossy().into_owned();
+
+        let created = create_project(CreateProjectRequest {
+            workspace_path: workspace_path.clone(),
+            name: "Rust Learning".to_string(),
+            description: "Notes".to_string(),
+        })
+        .unwrap();
+
+        let opened = open_project(OpenProjectRequest {
+            project_path: created.path.clone(),
+        })
+        .unwrap();
+        let listed = list_projects(ListProjectsRequest { workspace_path }).unwrap();
+        assert_eq!(listed, vec![opened]);
+
+        let json = serde_json::to_value(&created).unwrap();
+        assert_eq!(json["name"], "Rust Learning");
+        assert_eq!(json["bannerPath"], serde_json::Value::Null);
+        assert!(json["createdAt"].as_str().unwrap().ends_with('Z'));
+        assert!(json.get("id").unwrap().is_string());
+    }
+}
