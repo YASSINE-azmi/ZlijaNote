@@ -22,7 +22,11 @@ pub fn run() {
             commands::workspace_commands::open_workspace,
             commands::project_commands::create_project,
             commands::project_commands::list_projects,
-            commands::project_commands::open_project
+            commands::project_commands::open_project,
+            commands::note_commands::create_note,
+            commands::note_commands::list_notes,
+            commands::note_commands::open_note,
+            commands::note_commands::save_note
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
