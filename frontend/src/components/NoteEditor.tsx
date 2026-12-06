@@ -10,6 +10,7 @@ import type { ProjectResponse } from "./ProjectList";
 import VisualEditor from "./VisualEditor";
 import { notesBaseUrl, projectOfNote } from "../assets";
 import { resolveLink } from "../links";
+import { onTablistKeyDown } from "../tabs";
 import type { NoteResponse } from "../notes";
 import { timeAgo } from "../time";
 
@@ -191,7 +192,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
             </p>
           </div>
 
-          <div role="tablist" aria-label="Editor mode" className="flex h-[3.125rem] shrink-0 items-center rounded-full bg-neutral @max-4xl:h-[2.5rem]">
+          <div role="tablist" aria-label="Editor mode" onKeyDown={onTablistKeyDown} className="flex h-[3.125rem] shrink-0 items-center rounded-full bg-neutral @max-4xl:h-[2.5rem]">
             {TABS.map((label) => (
               <button
                 key={label}
@@ -247,7 +248,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
         <div className="mb-[1.5rem] ml-[0.625rem] mr-[0.625rem] flex min-h-0 flex-1 flex-col overflow-hidden rounded-[0.75rem] bg-field">
           {tab === "Code" && note !== null && (
             <>
-              <div role="tablist" aria-label="Code language" className="flex shrink-0 gap-1 px-[0.625rem] pt-[0.5rem]">
+              <div role="tablist" aria-label="Code language" onKeyDown={onTablistKeyDown} className="flex shrink-0 gap-1 px-[0.625rem] pt-[0.5rem]">
                 {(["html", "css"] as const).map((lang) => (
                   <button
                     key={lang}
@@ -312,7 +313,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
             </button>
           </div>
           <div className="mt-[1.125rem] mb-[1.5rem] flex min-h-0 flex-1 flex-col rounded-[0.75rem] bg-field">
-            <div role="tablist" aria-label="Components panel" className="mx-auto mt-4 flex h-[1.875rem] shrink-0 rounded-full bg-neutral">
+            <div role="tablist" aria-label="Components panel" onKeyDown={onTablistKeyDown} className="mx-auto mt-4 flex h-[1.875rem] shrink-0 rounded-full bg-neutral">
               {(["Blocks", "Style"] as const).map((name) => (
                 <button
                   key={name}

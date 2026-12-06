@@ -284,7 +284,8 @@ mod tests {
             note_path: note_path.clone(),
         })
         .unwrap();
-        assert_eq!((opened.html.as_str(), opened.css.as_str()), ("\n", "\n"));
+        assert_eq!(opened.html, "\n");
+        assert!(opened.css.contains("ZlijaNote starter style"));
         save_note(SaveNoteRequest {
             note_path,
             html: "<h1>Hi</h1>".to_string(),

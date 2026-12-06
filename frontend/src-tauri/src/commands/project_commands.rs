@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use crate::application::note_service::NoteService;
 use crate::application::project_service::{CreateProjectInput, ProjectService};
 use crate::domain::project::Project;
 use crate::infrastructure::workspace_repository::WorkspaceRepository;
@@ -35,6 +36,11 @@ pub struct ProjectResponse {
     pub description: String,
     pub banner_path: Option<PathBuf>,
     pub pinned_notes: Vec<Uuid>,
+    /// Filled by `list_projects` only, for the project cards (RFC-0010).
+    pub note_count: usize,
+    /// When a note was last saved; filled by `list_projects` only.
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub last_edited_at: Option<OffsetDateTime>,
     pub path: String,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
@@ -52,6 +58,8 @@ impl From<Project> for ProjectResponse {
             description: metadata.description,
             banner_path: metadata.banner_path,
             pinned_notes: metadata.pinned_notes,
+            note_count: 0,
+            last_edited_at: None,
             path,
             created_at: metadata.created_at,
             updated_at: metadata.updated_at,
@@ -83,7 +91,19 @@ pub fn list_projects(request: ListProjectsRequest) -> Result<Vec<ProjectResponse
     let projects = ProjectService::list_projects(&workspace)
         .map_err(|e| format!("Failed to list projects: {}", e))?;
 
-    Ok(projects.into_iter().map(Into::into).collect())
+    Ok(projects
+        .into_iter()
+        .map(|project| {
+            // Notes are listed newest first; a project whose notes cannot be read shows 0.
+            let notes = NoteService::list_notes(&project).unwrap_or_default();
+            let last_edited_at = notes.first().map(|note| note.metadata().updated_at);
+            ProjectResponse {
+                note_count: notes.len(),
+                last_edited_at,
+                ..project.into()
+            }
+        })
+        .collect())
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -180,8 +200,22 @@ mod tests {
             project_path: created.path.clone(),
         })
         .unwrap();
-        let listed = list_projects(ListProjectsRequest { workspace_path }).unwrap();
+        let listed = list_projects(ListProjectsRequest {
+            workspace_path: workspace_path.clone(),
+        })
+        .unwrap();
         assert_eq!(listed, vec![opened]);
+        assert_eq!((listed[0].note_count, listed[0].last_edited_at), (0, None));
+
+        let project = ProjectService::open_project(Path::new(&created.path)).unwrap();
+        let input = crate::application::note_service::CreateNoteInput {
+            title: "First".to_string(),
+            description: String::new(),
+        };
+        let note = NoteService::create_note(&project, input, OffsetDateTime::now_utc()).unwrap();
+        let listed = list_projects(ListProjectsRequest { workspace_path }).unwrap();
+        assert_eq!(listed[0].note_count, 1);
+        assert_eq!(listed[0].last_edited_at, Some(note.metadata().updated_at));
 
         let json = serde_json::to_value(&created).unwrap();
         assert_eq!(json["name"], "Rust Learning");

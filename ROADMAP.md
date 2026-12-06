@@ -167,10 +167,11 @@ Fix what real use turns up, plus the small things already known.
 - Create Workspace shows the folder it will create, and handles an empty
   Documents lookup (UX #13)
 
-### 13 — Look and accessibility
+### ✅ 13 — Look and accessibility
 
 Notes and the app look good and are readable for everyone.
 
+- RFC: [0010 — Look and Accessibility](docs/decisions/0010-look-and-accessibility.md)
 - New notes start with a readable default style in their own `<style>`: font,
   line length, spacing (UX #1)
 - Text contrast at least 4.5:1 in both themes, nothing smaller than 12 px (UX #5)

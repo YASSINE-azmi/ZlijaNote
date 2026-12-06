@@ -36,6 +36,12 @@ export default function NoteSidebar({
   const [sort, setSort] = useState<"recent" | "title">("recent");
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [trashCount, setTrashCount] = useState(0);
+  // Collapsing the project header leaves more room for notes on short windows; remembered.
+  const [headerOpen, setHeaderOpenState] = useState(() => localStorage.getItem("zn.projectHeader") !== "closed");
+  const setHeaderOpen = (open: boolean) => {
+    setHeaderOpenState(open);
+    localStorage.setItem("zn.projectHeader", open ? "open" : "closed");
+  };
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
 
@@ -110,19 +116,25 @@ export default function NoteSidebar({
           type="button"
           onClick={() => onOpenNote(note.path)}
           aria-current={note.path === activeNotePath}
-          className={`flex min-h-[6.5625rem] w-full cursor-pointer flex-col rounded-lg border-2 px-[0.6875rem] py-[0.1875rem] text-left transition-colors hover:bg-hover ${
+          className={`flex w-full cursor-pointer flex-col gap-1 rounded-lg border-2 px-[0.6875rem] py-[0.5rem] text-left transition-colors hover:bg-hover ${
             note.path === activeNotePath ? "border-primary" : "border-panel dark:border-ink"
           }`}
         >
-          <span className="flex items-center gap-[0.625rem] pr-6">
-            <img src="/assets/ui/note-star.svg" alt="" width={18} height={18} />
-            <span className="truncate text-[1rem] font-medium tracking-[-0.04rem]">{note.title}</span>
+          <span className="flex items-start gap-[0.5rem] pr-6">
+            <img src="/assets/ui/note-star.svg" alt="" width={18} height={18} className="mt-0.5 shrink-0" />
+            <span className="line-clamp-2 break-words text-[1rem] font-medium leading-snug tracking-[-0.04rem]" title={note.title}>
+              {note.title}
+            </span>
           </span>
-          <span className="mt-1 line-clamp-3 text-[0.75rem] tracking-[-0.03rem]">{note.description}</span>
-          {note.tags.length > 0 && (
-            <span className="mt-1 truncate text-[0.625rem] text-muted">{note.tags.map((t) => `#${t}`).join(" ")}</span>
+          {note.description && (
+            <span className="truncate text-[0.75rem] tracking-[-0.03rem]" title={note.description}>
+              {note.description}
+            </span>
           )}
-          <span className="mt-auto pb-1 text-[0.625rem] tracking-[-0.025rem]">HTML · Updated {timeAgo(note.updatedAt)}</span>
+          <span className="truncate text-[0.75rem] text-muted">
+            {timeAgo(note.updatedAt)}
+            {note.tags.length > 0 && ` · ${note.tags.map((t) => `#${t}`).join(" ")}`}
+          </span>
         </button>
         <button
           type="button"
@@ -173,9 +185,25 @@ export default function NoteSidebar({
         aria-label={`Project ${project.name}`}
         className="mx-[0.625rem] mt-[0.8125rem] flex min-h-0 flex-1 flex-col rounded-lg border border-banner/50 bg-field p-[0.4rem]"
       >
-        <Banner project={project} />
-        <h2 className="mt-1 truncate px-[0.6625rem] text-[1.25rem] font-medium leading-[normal]">{project.name}</h2>
-        {project.description && (
+        {headerOpen && <Banner project={project} />}
+        <div className="mt-1 flex items-center gap-1 px-[0.6625rem]">
+          <h2 className="min-w-0 flex-1 truncate text-[1.25rem] font-medium leading-[normal]" title={project.name}>
+            {project.name}
+          </h2>
+          <button
+            type="button"
+            onClick={() => setHeaderOpen(!headerOpen)}
+            aria-expanded={headerOpen}
+            aria-label={headerOpen ? "Hide project details" : "Show project details"}
+            title={headerOpen ? "Hide project details" : "Show project details"}
+            className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted transition-colors hover:bg-hover"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d={headerOpen ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+        {headerOpen && project.description && (
           <p className="line-clamp-2 px-[0.6625rem] text-[0.75rem] leading-[normal] tracking-[-0.03rem]">
             {project.description}
           </p>
@@ -206,7 +234,7 @@ export default function NoteSidebar({
             type="button"
             onClick={() => setSort(sort === "recent" ? "title" : "recent")}
             title={sort === "recent" ? "Sorted by last update — click for A–Z" : "Sorted A–Z — click for last update"}
-            className="h-[1.375rem] shrink-0 cursor-pointer rounded-lg px-2 text-[0.6875rem] font-bold transition-colors hover:bg-hover"
+            className="h-[1.375rem] shrink-0 cursor-pointer rounded-lg px-2 text-[0.75rem] font-bold transition-colors hover:bg-hover"
           >
             {sort === "recent" ? "Recent" : "A–Z"}
           </button>
@@ -220,7 +248,7 @@ export default function NoteSidebar({
                 type="button"
                 aria-pressed={tag === activeTag}
                 onClick={() => setActiveTag(tag === activeTag ? null : tag)}
-                className={`cursor-pointer rounded-full px-2 text-[0.6875rem] transition-colors ${
+                className={`cursor-pointer rounded-full px-2 text-[0.75rem] transition-colors ${
                   tag === activeTag ? "bg-primary text-on-primary" : "bg-neutral hover:bg-hover"
                 }`}
               >
@@ -234,14 +262,14 @@ export default function NoteSidebar({
 
         {error && <p className="px-2 pt-2 text-xs text-red-600">Error: {error}</p>}
 
-        <ul className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-[0.975rem] py-[0.625rem]">
+        <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 py-[0.625rem]">
           {notes.length === 0 && !error && (
             <li className="px-1 text-sm text-muted">No notes yet. Create one to start writing.</li>
           )}
           {notes.length > 0 && shown.length === 0 && <li className="px-1 text-sm text-muted">No matching notes.</li>}
-          {pinned.length > 0 && <li className="-mb-3 text-[0.6875rem] font-bold text-muted">PINNED</li>}
+          {pinned.length > 0 && <li className="mt-1 text-[0.75rem] font-bold text-muted">PINNED</li>}
           {pinned.map(card)}
-          {pinned.length > 0 && others.length > 0 && <li className="-mb-3 text-[0.6875rem] font-bold text-muted">NOTES</li>}
+          {pinned.length > 0 && others.length > 0 && <li className="mt-2 text-[0.75rem] font-bold text-muted">NOTES</li>}
           {others.map(card)}
         </ul>
       </section>

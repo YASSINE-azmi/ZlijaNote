@@ -22,6 +22,35 @@ const META_UPDATED: &str = "zlijanote:updated";
 const META_TAGS: &str = "zlijanote:tags";
 const META_DESCRIPTION: &str = "description";
 
+/// The style every new note starts with (RFC-0010). It is ordinary CSS in the note's own
+/// `<style>`, outside the Visual editor's zone: the user can change or delete any of it,
+/// and the note looks the same in any browser.
+pub const DEFAULT_NOTE_CSS: &str = r#"/* ZlijaNote starter style. Change or delete anything here. */
+body {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: #1f2421;
+  background: #ffffff;
+}
+h1, h2, h3, h4 { line-height: 1.25; margin: 1.6em 0 0.5em; }
+h1 { font-size: 2.1rem; margin-top: 0; }
+h2 { font-size: 1.6rem; }
+h3 { font-size: 1.3rem; }
+p, ul, ol, blockquote, pre, table { margin: 0 0 1em; }
+a { color: #087a32; }
+img { max-width: 100%; height: auto; }
+code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; font-size: 0.9em; }
+pre { padding: 0.9rem 1rem; border-radius: 8px; background: #f2f4f2; overflow: auto; }
+blockquote { padding-left: 1em; border-left: 3px solid #cfd8d1; color: #4b554f; }
+hr { border: none; border-top: 1px solid #d9e0da; margin: 2em 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #d9e0da; padding: 0.4em 0.7em; text-align: left; }
+"#;
+
 /// The skeleton of a new, blank note.
 pub fn render_new_note(metadata: &NoteMetadata) -> Result<String, AppError> {
     Ok(format!(
@@ -37,7 +66,7 @@ pub fn render_new_note(metadata: &NoteMetadata) -> Result<String, AppError> {
 <meta name="{META_UPDATED}" content="{updated}">
 <meta name="{META_TAGS}" content="{tags}">
 <style>
-</style>
+{DEFAULT_NOTE_CSS}</style>
 </head>
 <body>
 </body>
@@ -398,9 +427,18 @@ mod tests {
     }
 
     #[test]
+    fn test_starter_style_passes_the_css_check() {
+        assert_eq!(
+            crate::domain::note_content::css_problems(DEFAULT_NOTE_CSS),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
     fn test_split_and_replace_parts_keep_the_rest_byte_exact() {
         let html = render_new_note(&sample()).unwrap();
-        assert_eq!(split_parts(&html).unwrap(), ("\n".into(), "\n".into()));
+        let starter = format!("\n{DEFAULT_NOTE_CSS}");
+        assert_eq!(split_parts(&html).unwrap(), ("\n".into(), starter.clone()));
 
         let body = "\n<p>the &lt;/body&gt; tag</p><!-- </body> -->\n";
         let css = "\np { color: red }\n";
@@ -408,7 +446,10 @@ mod tests {
 
         assert_eq!(split_parts(&replaced).unwrap(), (body.into(), css.into()));
         let expected = html
-            .replace("<style>\n</style>", &format!("<style>{css}</style>"))
+            .replace(
+                &format!("<style>{starter}</style>"),
+                &format!("<style>{css}</style>"),
+            )
             .replace("<body>\n</body>", &format!("<body>{body}</body>"));
         assert_eq!(replaced, expected);
         assert!(matches!(

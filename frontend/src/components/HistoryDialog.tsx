@@ -117,7 +117,7 @@ export default function HistoryDialog({ notePath, baseUrl, dirty, onClose, onRes
                   }`}
                 >
                   {new Date(version.savedAt).toLocaleString()}
-                  <span className="block text-[0.6875rem] font-normal text-muted">{timeAgo(version.savedAt)}</span>
+                  <span className="block text-[0.75rem] font-normal text-muted">{timeAgo(version.savedAt)}</span>
                 </button>
               </li>
             ))}

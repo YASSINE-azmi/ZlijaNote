@@ -426,7 +426,10 @@ mod tests {
         let on_disk = fs::read_to_string(note.path()).unwrap();
         let edited = original
             .replace("<body>\n</body>", &format!("<body>{html}</body>"))
-            .replace("<style>\n</style>", &format!("<style>{css}</style>"));
+            .replace(
+                &format!("<style>\n{}</style>", note_html::DEFAULT_NOTE_CSS),
+                &format!("<style>{css}</style>"),
+            );
         let expected = edited.replace(
             r#""zlijanote:updated" content="2026-12-05T10:00:00Z""#,
             r#""zlijanote:updated" content="2026-12-05T10:05:00Z""#,

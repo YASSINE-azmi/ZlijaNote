@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import Banner from "./Banner";
+import { timeAgo } from "../time";
 import CreateProjectModal from "./CreateProject";
 
 export interface ProjectResponse {
@@ -10,6 +11,9 @@ export interface ProjectResponse {
   bannerPath: string | null;
   /** Pinned note ids, most recently pinned last. */
   pinnedNotes: string[];
+  /** Set by list_projects only (RFC-0010). */
+  noteCount: number;
+  lastEditedAt: string | null;
   path: string;
   createdAt: string;
   updatedAt: string;
@@ -102,22 +106,24 @@ export default function ProjectList({
               type="button"
               onClick={() => onOpenProject(project.path)}
               aria-current={project.path === activeProjectPath}
-              className={`flex h-[8.875rem] w-full cursor-pointer flex-col rounded-lg border bg-card p-[0.4rem] text-card-ink text-left transition-shadow hover:shadow-md ${
+              className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-lg border bg-card p-[0.4rem] pb-2 text-card-ink text-left transition-shadow hover:shadow-md ${
                 project.path === activeProjectPath
                   ? "border-primary ring-1 ring-primary"
                   : "border-banner/50"
               }`}
             >
               <Banner project={project} />
-              <p className="mt-[0.25rem] truncate px-[0.6687rem] text-[1rem] font-medium">
+              <p className="mt-[0.25rem] truncate px-[0.6687rem] text-[1rem] font-medium" title={project.name}>
                 {project.name}
               </p>
-              <p className="truncate px-[0.6687rem] text-[0.625rem] tracking-[-0.025rem]">
-                {project.description}
-              </p>
-              <p className="mt-auto self-end px-1 text-[0.625rem] font-medium text-muted">
-                {/* RFC 3339 date → design's yyyy/mm/dd */}
-                {project.updatedAt.slice(0, 10).replaceAll("-", "/")}
+              {project.description && (
+                <p className="truncate px-[0.6687rem] text-[0.75rem] tracking-[-0.025rem]" title={project.description}>
+                  {project.description}
+                </p>
+              )}
+              <p className="truncate px-[0.6687rem] text-[0.75rem] text-muted">
+                {project.noteCount === 1 ? "1 note" : `${project.noteCount} notes`}
+                {project.lastEditedAt && ` · ${timeAgo(project.lastEditedAt)}`}
               </p>
             </button>
           </li>
