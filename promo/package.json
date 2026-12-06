@@ -1,0 +1,20 @@
+{
+  "name": "zlijanote-promo",
+  "private": true,
+  "description": "The 30-second ZlijaNote promo video, made with Remotion.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Promo16x9 out/zlijanote-16x9.mp4 && remotion render src/index.ts Promo1x1 out/zlijanote-1x1.mp4"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@remotion/cli": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "7.0.2"
+  }
+}
