@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
-import grapesjs, { type BlockProperties } from "grapesjs";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import grapesjs, { type BlockProperties, type Component, type Editor } from "grapesjs";
 import parserPostCss from "grapesjs-parser-postcss";
 import "grapesjs/dist/css/grapes.min.css";
 import { splitVisualCss, withVisualCss } from "../visualCss";
@@ -8,8 +9,9 @@ interface VisualEditorProps {
   /** Read once on mount; remount (React `key`) to load another note. */
   html: string;
   css: string;
-  /** Where the Blocks list is drawn (the right-hand "Components" panel). */
+  /** Where the Blocks list and the Style inspector are drawn (the "Components" panel). */
   blocksPanel: HTMLElement;
+  stylePanel: HTMLElement;
   onChange: (html: string, css: string) => void;
   onSave: () => void;
 }
@@ -100,10 +102,18 @@ const BLOCKS: (BlockProperties & { id: string })[] = [
   },
 ];
 
-export default function VisualEditor({ html, css, blocksPanel, onChange, onSave }: VisualEditorProps) {
+
+/** How long the "Element deleted — Undo" toast stays. */
+const TOAST_MS = 5_000;
+
+export default function VisualEditor({ html, css, blocksPanel, stylePanel, onChange, onSave }: VisualEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onChange, onSave });
   callbacks.current = { onChange, onSave };
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [selected, setSelected] = useState<Component | null>(null);
+  const [version, setVersion] = useState(0);
+  const [toast, setToast] = useState(false);
 
   useEffect(() => {
     const { userCss, visualCss } = splitVisualCss(css);
@@ -120,9 +130,8 @@ export default function VisualEditor({ html, css, blocksPanel, onChange, onSave 
       panels: { defaults: [] },
       blockManager: { appendTo: blocksPanel, blocks: BLOCKS },
       // The user's own CSS is shown in the canvas but never parsed, so it is never rewritten.
-      // A white sheet like Preview; the user CSS comes after, so it can change it.
-      canvas: { frameStyle: `body { background: #fff; }
-${userCss}` },
+      // A white sheet like Preview comes first, so the user CSS can change it.
+      canvas: { frameStyle: `body { background: #fff; }\n${userCss}` },
       protectedCss: "",
       keepUnusedStyles: true,
       undoManager: { trackSelection: false },
@@ -144,17 +153,168 @@ ${userCss}` },
     editor.Keymaps.add("zn:save", "⌘+s, ctrl+s", () => callbacks.current.onSave(), { prevent: true });
 
     editor.on("update", () => {
+      setVersion((v) => v + 1);
       // Loading the note is not a change; only report real edits.
       if (editor.getDirtyCount() === 0) return;
       const nextHtml = editor.getWrapper()?.getInnerHTML() ?? "";
       const nextVisual = editor.getCss({ avoidProtected: true, keepUnusedStyles: true }) ?? "";
       callbacks.current.onChange(nextHtml, withVisualCss(css, nextVisual));
     });
+    editor.on("component:toggled", () => setSelected(editor.getSelected() ?? null));
 
-    return () => editor.destroy();
+    let toastTimer = 0;
+    // Both the Delete key and the toolbar's trash icon run this command.
+    editor.on("command:run:core:component-delete", () => {
+      setToast(true);
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => setToast(false), TOAST_MS);
+    });
+
+    setEditor(editor);
+    return () => {
+      window.clearTimeout(toastTimer);
+      editor.destroy();
+    };
     // Mounted once per note; html/css are only the starting content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocksPanel]);
 
-  return <div ref={containerRef} className="zn-visual h-full min-w-0 flex-1 overflow-hidden" />;
+  return (
+    <div className="relative flex h-full min-w-0 flex-1 flex-col">
+      <div ref={containerRef} className="zn-visual min-h-0 min-w-0 flex-1 overflow-hidden" />
+      {editor && <Breadcrumb editor={editor} selected={selected} />}
+      {toast && editor && (
+        <div
+          role="status"
+          className="absolute bottom-12 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-lg bg-ink px-4 py-2 text-[14px] text-page shadow-lg"
+        >
+          Element deleted
+          <button
+            type="button"
+            onClick={() => {
+              editor.UndoManager.undo();
+              setToast(false);
+            }}
+            className="cursor-pointer font-bold underline"
+          >
+            Undo
+          </button>
+        </div>
+      )}
+      {editor && createPortal(<Inspector editor={editor} selected={selected} version={version} />, stylePanel)}
+    </div>
+  );
+}
+
+function label(component: Component) {
+  const firstClass = component.getClasses()[0];
+  return `${component.get("tagName") ?? component.getName()}${firstClass ? `.${firstClass}` : ""}`;
+}
+
+/** body › article.zn-card › h3 — click a parent to select it. */
+function Breadcrumb({ editor, selected }: { editor: Editor; selected: Component | null }) {
+  const path: Component[] = [];
+  for (let c = selected; c && c.get("type") !== "wrapper"; c = c.parent() ?? null) path.unshift(c);
+
+  return (
+    <nav aria-label="Selected element" className="flex h-8 shrink-0 items-center gap-1 overflow-x-auto px-3 text-[12px]">
+      {path.length === 0 && <span className="text-muted">Select an element to see where it is.</span>}
+      {path.map((c, i) => (
+        <span key={c.getId()} className="flex shrink-0 items-center gap-1">
+          {i > 0 && <span aria-hidden="true">›</span>}
+          <button
+            type="button"
+            aria-current={c === selected || undefined}
+            onClick={() => editor.select(c)}
+            className={`cursor-pointer rounded px-1 hover:bg-hover ${c === selected ? "font-bold" : ""}`}
+          >
+            {label(c)}
+          </button>
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+const STYLE_PREFIX = "zn-s-";
+
+const FIELDS = [
+  { prop: "color", label: "Text color", color: true, placeholder: "#1f2421" },
+  { prop: "background-color", label: "Background", color: true, placeholder: "#eaf4ec" },
+  { prop: "padding", label: "Padding", color: false, placeholder: "16px" },
+  { prop: "border-radius", label: "Border radius", color: false, placeholder: "8px" },
+] as const;
+
+/**
+ * Edits one class per element (`zn-s-xxxxxx`), created on the first change, so styling one
+ * card never changes the others and nothing is written inline (RFC-0006 §3.6).
+ */
+// `version` changes on every editor update, so the fields re-read the rule after undo/redo.
+function Inspector({ editor, selected }: { editor: Editor; selected: Component | null; version: number }) {
+  if (!selected) {
+    return <p className="p-4 text-center text-[12px] text-muted">Select an element in the canvas to style it.</p>;
+  }
+
+  const current = () => {
+    const cls: string | undefined = selected.getClasses().find((c: string) => c.startsWith(STYLE_PREFIX));
+    return { cls, style: (cls && editor.Css.getRule(`.${cls}`)?.getStyle()) || {} };
+  };
+  const { cls: styleClass, style } = current();
+
+  // Reads the class again on every call: Enter and the following blur both apply.
+  const apply = (prop: string, value: string) => {
+    let { cls, style } = current();
+    if ((style[prop] ?? "") === value.trim()) return;
+    if (!cls) {
+      cls = `${STYLE_PREFIX}${Math.random().toString(36).slice(2, 8)}`;
+      selected.addClass(cls);
+    }
+    const next = { ...style, [prop]: value.trim() };
+    if (!value.trim()) delete next[prop];
+    editor.Css.setRule(`.${cls}`, next);
+  };
+
+  return (
+    <form
+      key={selected.getId()}
+      aria-label={`Style of ${label(selected)}`}
+      onSubmit={(event) => event.preventDefault()}
+      className="flex flex-col gap-4 p-4 text-[12px]"
+    >
+      <p className="truncate font-bold">{label(selected)}</p>
+      {FIELDS.map((field) => {
+        const value = String(style[field.prop] ?? "");
+        return (
+          <label key={field.prop} className="flex flex-col gap-1">
+            <span className="font-bold">{field.label}</span>
+            <span className="flex gap-2">
+              {field.color && (
+                <input
+                  type="color"
+                  aria-label={`${field.label} picker`}
+                  value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"}
+                  onChange={(event) => apply(field.prop, event.target.value)}
+                  className="h-7 w-9 shrink-0 cursor-pointer rounded border border-field-line bg-transparent"
+                />
+              )}
+              <input
+                // Remount when the value changes outside this field (undo, the color picker).
+                key={value}
+                type="text"
+                defaultValue={value}
+                placeholder={field.placeholder}
+                spellCheck={false}
+                onBlur={(event) => apply(field.prop, event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") apply(field.prop, event.currentTarget.value);
+                }}
+                className="h-7 min-w-0 flex-1 rounded border border-field-line bg-page px-2 outline-none focus:border-primary"
+              />
+            </span>
+          </label>
+        );
+      })}
+      {styleClass && <p className="text-muted">Saved as CSS class .{styleClass}</p>}
+    </form>
+  );
 }

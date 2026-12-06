@@ -97,8 +97,28 @@ undo manager.
 
 From the Figma "Project Dashboard — Visual" frame: the canvas fills the main
 area, and a right-hand **Components** panel holds a **Blocks | Style** switch.
-Style is disabled until PR (b). GrapesJS's default dark theme is overridden
-with the app's color tokens.
+GrapesJS's default dark theme is overridden with the app's color tokens.
+
+### 3.6 Style inspector (PR b)
+
+The **Style** tab edits the selected element's text color, background, padding,
+and border radius. Changes are never inline styles:
+
+- each element gets its own class `zn-s-xxxxxx` on its first style change, so
+  styling one card never changes the others;
+- the rule lives in the visual zone, e.g. `.zn-s-3t91sg{padding:32px;border-radius:20px;}`;
+- clearing a field removes that property from the rule.
+
+Shared classes like `zn-card` keep their block defaults; the element class comes
+later in the zone, so it wins.
+
+### 3.7 Breadcrumb and delete
+
+- Under the canvas, a breadcrumb shows the selected element's path
+  (`section.zn-section › article.zn-card › h3`); clicking a part selects it.
+- Delete/Backspace or the toolbar's trash icon removes the selected element with
+  no confirmation, and a toast "Element deleted — Undo" appears for 5 seconds.
+  Undo (or Ctrl+Z) restores it.
 
 ## 4. Drawbacks & Trade-offs
 
@@ -107,6 +127,9 @@ with the app's color tokens.
   shows HTML that passed GrapesJS's parser (no scripts or event attributes).
 - Adds `grapesjs` (~1 MB minified) and `grapesjs-parser-postcss` (BSD-3-Clause).
 - Checkboxes in the canvas are not "functional" yet: ticking one is not saved.
+- Undoing a delete may give the restored element a GrapesJS `id` attribute.
+- No confirmation before deleting a section with many children (the spec says
+  "may"); Undo covers it.
 
 ## 5. Alternatives
 
