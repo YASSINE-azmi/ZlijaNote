@@ -3,7 +3,8 @@
 This file answers one question: **what's next?**
 
 It covers the road to the first release, **v0.1.0-alpha**, as defined in
-[`docs/product-spec.md`](docs/product-spec.md). Milestones are listed in the
+[`docs/product-spec.md`](docs/product-spec.md), and then to the first stable
+release, **v0.1.0**: the same features, polished. Milestones are listed in the
 order they will be built. There are no dates: ZlijaNote is currently built by
 one maintainer, and the order matters more than the calendar.
 
@@ -12,8 +13,8 @@ one maintainer, and the order matters more than the calendar.
 | | Milestone |
 |---|---|
 | **Now** | 11 — Release v0.1.0-alpha |
-| **Next** | — |
-| **Later** | After v0.1.0-alpha: see "Out of scope" in `docs/product-spec.md` |
+| **Next** | 12 — Alpha feedback and paper cuts |
+| **Later** | 13 → 15, ending with the stable v0.1.0 release |
 
 ## How progress is measured
 
@@ -142,11 +143,77 @@ Ship it to real people.
 - Release notes and the `v0.1.0-alpha` tag
 - Scenarios: 1, 22
 
+## Road to v0.1.0 (stable)
+
+v0.1.0 adds no new features. It makes v0.1.0-alpha solid, clear, and pleasant to
+use. The plan comes from three sources: what the alpha test finds, paper cuts
+noted in the RFCs, and every finding of the
+[UX review](docs/ux-review-v0.1.md) (referenced below as **UX #n**).
+
+v0.1.0 is done when all of it is in, and a brand-new user succeeds at the 22
+scenarios on Windows and on Linux.
+
+### 12 — Alpha feedback and paper cuts
+
+Fix what real use turns up, plus the small things already known.
+
+- Everything the v0.1.0-alpha test finds
+- Ctrl+B and Ctrl+I in the Visual editor write `<strong>` and `<em>`
+- Ticking a checklist box is saved
+- Change or remove a project banner after creation
+- "Empty Trash", with confirmation
+- The Recent / A–Z sort is remembered per project
+- Code mode wraps long lines, with a toggle (UX #10)
+- Create Workspace shows the folder it will create, and handles an empty
+  Documents lookup (UX #13)
+
+### 13 — Look and accessibility
+
+Notes and the app look good and are readable for everyone.
+
+- New notes start with a readable default style in their own `<style>`: font,
+  line length, spacing (UX #1)
+- Text contrast at least 4.5:1 in both themes, nothing smaller than 12 px (UX #5)
+- A clear focus ring everywhere, arrow keys in tab groups, everything reachable
+  by keyboard (UX #9)
+- Compact note cards and a collapsible project header in the sidebar (UX #8)
+- Project cards show note count and last update, with a slim strip when there is
+  no banner (UX #11)
+- Dark mode details: banner placeholder, and a deliberate choice for the note
+  page color (UX #14)
+
+### 14 — Guidance and feedback
+
+The app always shows what to do next and what just happened.
+
+- A workspace dashboard (projects, recent notes, New Project); opening a project
+  opens its latest note; empty projects offer "Create your first note" (UX #2)
+- Save errors in plain words with a suggested fix, marked in the code editor's
+  gutter, click to jump (UX #3)
+- A ⋯ menu and right-click menu on note and project cards: Open, Details, Pin,
+  Move to Trash (UX #4)
+- The Visual editor teaches itself: block icons, "Drag a block here", image
+  tooltips, the Components drawer opens on first use (UX #6)
+- In-app confirmation dialogs and toasts replace the system dialogs (UX #7)
+- A clear "Switch workspace" control (UX #12)
+- A shortcuts sheet (Ctrl+/) and shortcuts in tooltips (UX #15)
+
+### 15 — Release v0.1.0
+
+- Automated smoke tests in the real app: start, create a project and a note,
+  save, reopen
+- A short session with 3–5 people using the app without help
+- All 22 scenarios on Windows and on Linux
+  ([`docs/release-checklist.md`](docs/release-checklist.md))
+- The stable `v0.1.0` tag; a plain version number also allows an MSI installer
+
 ## After v0.1
 
-Not planned in detail yet. Taken from the product spec, roughly in the order
-they are expected:
+Not planned in detail yet. Taken from the product spec and the UX review,
+roughly in the order they are expected:
 
+- Quick open (Ctrl+K), Code and Preview side by side, a sample project on first
+  run
 - AUR package, then Flatpak, `.deb`, and `.rpm`
 - macOS release, and a code-signed Windows installer
 - Custom font import
