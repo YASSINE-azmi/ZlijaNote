@@ -34,6 +34,7 @@ pub struct ProjectResponse {
     pub name: String,
     pub description: String,
     pub banner_path: Option<PathBuf>,
+    pub pinned_notes: Vec<Uuid>,
     pub path: String,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
@@ -50,6 +51,7 @@ impl From<Project> for ProjectResponse {
             name: metadata.name.as_str().to_string(),
             description: metadata.description,
             banner_path: metadata.banner_path,
+            pinned_notes: metadata.pinned_notes,
             path,
             created_at: metadata.created_at,
             updated_at: metadata.updated_at,
@@ -82,6 +84,25 @@ pub fn list_projects(request: ListProjectsRequest) -> Result<Vec<ProjectResponse
         .map_err(|e| format!("Failed to list projects: {}", e))?;
 
     Ok(projects.into_iter().map(Into::into).collect())
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SetNotePinnedRequest {
+    pub project_path: String,
+    pub note_id: Uuid,
+    pub pinned: bool,
+}
+
+#[tauri::command]
+pub fn set_note_pinned(request: SetNotePinnedRequest) -> Result<ProjectResponse, String> {
+    let project = ProjectService::open_project(Path::new(&request.project_path))
+        .map_err(|e| format!("Failed to open project: {}", e))?;
+    let now = OffsetDateTime::now_utc();
+    let project = ProjectService::set_note_pinned(&project, request.note_id, request.pinned, now)
+        .map_err(|e| format!("Failed to pin note: {}", e))?;
+
+    Ok(project.into())
 }
 
 #[tauri::command]

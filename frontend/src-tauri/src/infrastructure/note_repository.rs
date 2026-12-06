@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use time::OffsetDateTime;
 
-use crate::domain::note::{Note, NoteMetadata};
+use crate::domain::note::{Note, NoteMetadata, NoteTitle};
 use crate::domain::note_content;
 use crate::domain::project::Project;
 use crate::error::AppError;
@@ -86,17 +86,43 @@ impl NoteRepository {
         css: &str,
         now: OffsetDateTime,
     ) -> Result<Note, AppError> {
+        Self::rewrite(note_path, now, |current| {
+            // Validate the new text before touching anything on disk.
+            let mut problems = note_content::html_problems(html);
+            problems.extend(note_content::css_problems(css));
+            if !problems.is_empty() {
+                return Err(AppError::NoteContentIsInvalid(problems.join("\n")));
+            }
+            note_html::replace_parts(current, html, css)
+        })
+    }
+
+    /// Changes the title, description, and tags in `<head>` (RFC-0008); the rest of the file
+    /// and its name stay as they are.
+    pub fn update_details(
+        note_path: &Path,
+        title: &NoteTitle,
+        description: &str,
+        tags: &[String],
+        now: OffsetDateTime,
+    ) -> Result<Note, AppError> {
+        Self::rewrite(note_path, now, |current| {
+            note_html::set_details(current, title, description, tags)
+        })
+    }
+
+    /// Builds the new file from the current one, keeps a history copy, sets
+    /// `zlijanote:updated`, and replaces the file atomically. Nothing is written if `change`
+    /// fails.
+    fn rewrite(
+        note_path: &Path,
+        now: OffsetDateTime,
+        change: impl FnOnce(&str) -> Result<String, AppError>,
+    ) -> Result<Note, AppError> {
         let project_dir = Self::validate_note_path(note_path)?;
         let current = fs::read_to_string(note_path)?;
         let current_id = note_html::parse_metadata(&current)?.note_id;
-
-        // Validate the new text before touching anything on disk.
-        let mut problems = note_content::html_problems(html);
-        problems.extend(note_content::css_problems(css));
-        if !problems.is_empty() {
-            return Err(AppError::NoteContentIsInvalid(problems.join("\n")));
-        }
-        let content = note_html::replace_parts(&current, html, css)?;
+        let content = change(&current)?;
 
         let history_dir = project_dir
             .join(HISTORY_DIRECTORY)

@@ -14,6 +14,8 @@ interface NoteSidebarProps {
   onOpenNote: (notePath: string) => void;
   onBack: () => void;
   onOpenSettings: () => void;
+  /** The project changed on disk (e.g. a note was pinned). */
+  onProjectChange: (project: ProjectResponse) => void;
 }
 
 export default function NoteSidebar({
@@ -23,10 +25,14 @@ export default function NoteSidebar({
   onOpenNote,
   onBack,
   onOpenSettings,
+  onProjectChange,
 }: NoteSidebarProps) {
   const [notes, setNotes] = useState<NoteResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"recent" | "title">("recent");
+  const [activeTag, setActiveTag] = useState<string | null>(null);
 
   const loadNotes = useCallback(() => {
     invoke<NoteResponse[]>("list_notes", {
@@ -40,6 +46,67 @@ export default function NoteSidebar({
   }, [project.path]);
 
   useEffect(loadNotes, [loadNotes, refreshKey]);
+
+  // Search covers titles only (docs/product-spec.md); "Recent" is the list's default order.
+  const allTags = [...new Set(notes.flatMap((note) => note.tags))].sort((a, b) => a.localeCompare(b));
+  const needle = query.trim().toLowerCase();
+  const shown = notes
+    .filter((note) => note.title.toLowerCase().includes(needle))
+    .filter((note) => !activeTag || note.tags.includes(activeTag))
+    .sort((a, b) => (sort === "title" ? a.title.localeCompare(b.title) : 0));
+  const pinnedIds = project.pinnedNotes;
+  const pinned = shown
+    .filter((note) => pinnedIds.includes(note.id))
+    .sort((a, b) => (sort === "title" ? 0 : pinnedIds.indexOf(b.id) - pinnedIds.indexOf(a.id)));
+  const others = shown.filter((note) => !pinnedIds.includes(note.id));
+
+  const togglePin = (note: NoteResponse) => {
+    invoke<ProjectResponse>("set_note_pinned", {
+      request: { projectPath: project.path, noteId: note.id, pinned: !pinnedIds.includes(note.id) },
+    })
+      .then(onProjectChange)
+      .catch((err) => setError(String(err)));
+  };
+
+  const card = (note: NoteResponse) => {
+    const isPinned = pinnedIds.includes(note.id);
+    return (
+      <li key={note.id} className="relative">
+        <button
+          type="button"
+          onClick={() => onOpenNote(note.path)}
+          aria-current={note.path === activeNotePath}
+          className={`flex min-h-[105px] w-full cursor-pointer flex-col rounded-lg border-2 px-[11px] py-[3px] text-left transition-colors hover:bg-hover ${
+            note.path === activeNotePath ? "border-primary" : "border-panel dark:border-ink"
+          }`}
+        >
+          <span className="flex items-center gap-[10px] pr-6">
+            <img src="/assets/ui/note-star.svg" alt="" width={18} height={18} />
+            <span className="truncate text-[16px] font-medium tracking-[-0.64px]">{note.title}</span>
+          </span>
+          <span className="mt-1 line-clamp-3 text-[12px] tracking-[-0.48px]">{note.description}</span>
+          {note.tags.length > 0 && (
+            <span className="mt-1 truncate text-[10px] text-muted">{note.tags.map((t) => `#${t}`).join(" ")}</span>
+          )}
+          <span className="mt-auto pb-1 text-[10px] tracking-[-0.4px]">HTML · Updated {timeAgo(note.updatedAt)}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => togglePin(note)}
+          aria-pressed={isPinned}
+          aria-label={isPinned ? `Unpin ${note.title}` : `Pin ${note.title}`}
+          title={isPinned ? "Unpin" : "Pin to the top"}
+          className={`absolute right-1 top-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-hover ${
+            isPinned ? "text-primary" : "text-muted"
+          }`}
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+            <path d="M12 17v5M9 3h6l-1 6 3 4H7l3-4z" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </li>
+    );
+  };
 
   return (
     <aside className="flex h-screen w-[270px] shrink-0 flex-col bg-panel font-mono text-ink">
@@ -92,6 +159,43 @@ export default function NoteSidebar({
           </button>
         </div>
 
+        <div className="flex items-center gap-2 pb-2 pl-[6px] pr-[2px]">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search ..."
+            aria-label="Search notes by title"
+            className="h-[22px] min-w-0 flex-1 rounded-lg bg-neutral px-2 text-[12px] outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-primary/30"
+          />
+          <button
+            type="button"
+            onClick={() => setSort(sort === "recent" ? "title" : "recent")}
+            title={sort === "recent" ? "Sorted by last update — click for A–Z" : "Sorted A–Z — click for last update"}
+            className="h-[22px] shrink-0 cursor-pointer rounded-lg px-2 text-[11px] font-bold transition-colors hover:bg-hover"
+          >
+            {sort === "recent" ? "Recent" : "A–Z"}
+          </button>
+        </div>
+
+        {allTags.length > 0 && (
+          <div role="group" aria-label="Filter by tag" className="flex flex-wrap gap-1 pb-2 pl-[6px]">
+            {allTags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                aria-pressed={tag === activeTag}
+                onClick={() => setActiveTag(tag === activeTag ? null : tag)}
+                className={`cursor-pointer rounded-full px-2 text-[11px] transition-colors ${
+                  tag === activeTag ? "bg-primary text-on-primary" : "bg-neutral hover:bg-hover"
+                }`}
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="mx-[-0.4px] border-t border-line" />
 
         {error && <p className="px-2 pt-2 text-xs text-red-600">Error: {error}</p>}
@@ -100,27 +204,11 @@ export default function NoteSidebar({
           {notes.length === 0 && !error && (
             <li className="px-1 text-sm text-muted">No notes yet. Create one to start writing.</li>
           )}
-          {notes.map((note) => (
-            <li key={note.id}>
-              <button
-                type="button"
-                onClick={() => onOpenNote(note.path)}
-                aria-current={note.path === activeNotePath}
-                className={`flex min-h-[105px] w-full cursor-pointer flex-col rounded-lg border-2 px-[11px] py-[3px] text-left transition-colors hover:bg-hover ${
-                  note.path === activeNotePath ? "border-primary" : "border-panel dark:border-ink"
-                }`}
-              >
-                <span className="flex items-center gap-[10px]">
-                  <img src="/assets/ui/note-star.svg" alt="" width={18} height={18} />
-                  <span className="truncate text-[16px] font-medium tracking-[-0.64px]">{note.title}</span>
-                </span>
-                <span className="mt-1 line-clamp-3 text-[12px] tracking-[-0.48px]">{note.description}</span>
-                <span className="mt-auto pb-1 text-[10px] tracking-[-0.4px]">
-                  HTML · Updated {timeAgo(note.updatedAt)}
-                </span>
-              </button>
-            </li>
-          ))}
+          {notes.length > 0 && shown.length === 0 && <li className="px-1 text-sm text-muted">No matching notes.</li>}
+          {pinned.length > 0 && <li className="-mb-3 text-[11px] font-bold text-muted">PINNED</li>}
+          {pinned.map(card)}
+          {pinned.length > 0 && others.length > 0 && <li className="-mb-3 text-[11px] font-bold text-muted">NOTES</li>}
+          {others.map(card)}
         </ul>
       </section>
 

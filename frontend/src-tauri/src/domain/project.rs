@@ -52,6 +52,10 @@ pub struct ProjectMetadata {
 
     pub banner_path: Option<PathBuf>,
 
+    /// Note ids, in the order they were pinned (RFC-0008). Missing in older files.
+    #[serde(default)]
+    pub pinned_notes: Vec<Uuid>,
+
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
 
@@ -67,6 +71,7 @@ impl ProjectMetadata {
             name,
             description,
             banner_path: None,
+            pinned_notes: Vec::new(),
             created_at: now,
             updated_at: now,
         }

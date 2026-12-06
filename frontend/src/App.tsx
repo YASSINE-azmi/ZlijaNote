@@ -123,6 +123,7 @@ export default function App() {
           activeNotePath={notePath}
           refreshKey={notesVersion}
           onOpenSettings={openSettings}
+          onProjectChange={setProject}
           onOpenNote={async (path) => {
             if (path !== notePath && (await confirmLeaveNote())) setNotePath(path);
           }}

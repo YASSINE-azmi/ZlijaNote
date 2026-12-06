@@ -8,6 +8,8 @@ export interface ProjectResponse {
   name: string;
   description: string;
   bannerPath: string | null;
+  /** Pinned note ids, most recently pinned last. */
+  pinnedNotes: string[];
   path: string;
   createdAt: string;
   updatedAt: string;
