@@ -17,7 +17,6 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/700.css";
 
 export const FPS = 30;
-export const DURATION = 30 * FPS;
 
 // The app's zellige palette.
 const C = {
@@ -33,15 +32,17 @@ const C = {
 const FONT = '"IBM Plex Mono", monospace';
 const LINK = "github.com/YASSINE-azmi/ZlijaNote";
 
-/** Scene timings in frames (30 fps), matching the approved storyboard. */
-const SCENES = {
-  logo: [0, 90],
-  file: [90, 150],
-  visual: [240, 180],
-  code: [420, 150],
-  browser: [570, 150],
-  end: [720, 180],
-} as const;
+/**
+ * Scene lengths in frames (30 fps). Each fits its voice line (public/voice/N.mp3, starting
+ * VOICE_LEAD frames in) with a short breath after it, so the voice flows without gaps.
+ * Re-measure these if a voice clip is replaced.
+ */
+const VOICE_LEAD = 6;
+const LENGTHS = { logo: 66, file: 141, visual: 151, code: 96, browser: 134, end: 166 };
+const SCENES = Object.fromEntries(
+  Object.entries(LENGTHS).map(([name, len], i, all) => [name, [all.slice(0, i).reduce((sum, [, l]) => sum + l, 0), len]]),
+) as Record<keyof typeof LENGTHS, readonly [number, number]>;
+export const DURATION = Object.values(LENGTHS).reduce((sum, l) => sum + l, 0);
 
 export function Promo() {
   const { width, height } = useVideoConfig();
@@ -83,9 +84,11 @@ export function Promo() {
           </Sequence>
         ))}
       </div>
-      {/* Voice-over: public/voice/1..6.mp3, one per scene, starting a third of a second in. */}
+      {/* Background music sits well under the voice; the track itself fades in and out. */}
+      <Html5Audio src={staticFile("music.wav")} volume={0.15} />
+      {/* Voice-over: public/voice/1..6.mp3, one per scene. */}
       {Object.values(SCENES).map(([from], i) => (
-        <Sequence key={i} from={from + 10} layout="none">
+        <Sequence key={i} from={from + VOICE_LEAD} layout="none">
           <Html5Audio src={staticFile(`voice/${i + 1}.mp3`)} />
         </Sequence>
       ))}
@@ -165,7 +168,7 @@ const centered: CSSProperties = { position: "absolute", left: 0, right: 0, displ
 function LogoScene() {
   const frame = useCurrentFrame();
   const mark = useSpring(0, 12);
-  const word = interpolate(frame, [38, 58], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const word = interpolate(frame, [16, 30], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
       <div style={{ position: "relative", width: 900, height: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
