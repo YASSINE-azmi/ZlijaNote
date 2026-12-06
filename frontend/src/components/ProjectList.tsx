@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import Banner from "./Banner";
 import ContextMenu, { type MenuItem } from "./ContextMenu";
@@ -27,6 +27,10 @@ interface ProjectListProps {
   onOpenProject: (projectPath: string) => void;
   onSwitchWorkspace: () => void;
   onOpenSettings: () => void;
+  /** Changes when something else (the dashboard) asks for the New Project dialog. */
+  newProjectSignal?: number;
+  /** A project was created, so other views (the dashboard) reload. */
+  onProjectsChanged?: () => void;
 }
 
 export default function ProjectList({
@@ -35,10 +39,18 @@ export default function ProjectList({
   onOpenProject,
   onSwitchWorkspace,
   onOpenSettings,
+  newProjectSignal,
+  onProjectsChanged,
 }: ProjectListProps) {
   const [projects, setProjects] = useState<ProjectResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  // Only requests made while this list is shown count, not one left from earlier.
+  const seenProjectSignal = useRef(newProjectSignal);
+  useEffect(() => {
+    if (newProjectSignal !== seenProjectSignal.current) setIsCreateModalOpen(true);
+    seenProjectSignal.current = newProjectSignal;
+  }, [newProjectSignal]);
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -193,6 +205,7 @@ export default function ProjectList({
           onProjectCreated={() => {
             setIsCreateModalOpen(false);
             loadProjects();
+            onProjectsChanged?.();
           }}
         />
       )}

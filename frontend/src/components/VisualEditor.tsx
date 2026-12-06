@@ -5,6 +5,7 @@ import parserPostCss from "grapesjs-parser-postcss";
 import "grapesjs/dist/css/grapes.min.css";
 import { importImage, notesBaseUrl, pickImage, savePastedImage } from "../assets";
 import { splitVisualCss, withVisualCss } from "../visualCss";
+import { BLOCK_ICONS } from "../blockIcons";
 
 interface VisualEditorProps {
   /** The project folder; images are added to its `assets/`. */
@@ -127,6 +128,8 @@ export default function VisualEditor({
   const [selected, setSelected] = useState<Component | null>(null);
   const [version, setVersion] = useState(0);
   const [toast, setToast] = useState(false);
+  // An empty page gets a hint to drag the first block onto it.
+  const [isEmpty, setIsEmpty] = useState(false);
 
   useEffect(() => {
     const { userCss, visualCss } = splitVisualCss(css);
@@ -141,7 +144,7 @@ export default function VisualEditor({
       // Keeps CSS as written (`padding:16px`), where the browser parser would expand it.
       plugins: [parserPostCss],
       panels: { defaults: [] },
-      blockManager: { appendTo: blocksPanel, blocks: BLOCKS },
+      blockManager: { appendTo: blocksPanel, blocks: BLOCKS.map((b) => ({ ...b, media: BLOCK_ICONS[b.id] })) },
       // The user's own CSS is shown in the canvas but never parsed, so it is never rewritten.
       // A white sheet like Preview comes first, so the user CSS can change it.
       canvas: { frameStyle: `body { background: #fff; }\n${userCss}` },
@@ -225,6 +228,9 @@ export default function VisualEditor({
       callbacks.current.onChange(nextHtml, withVisualCss(css, nextVisual));
     });
     editor.on("component:toggled", () => setSelected(editor.getSelected() ?? null));
+    const checkEmpty = () => setIsEmpty((editor.getWrapper()?.components().length ?? 0) === 0);
+    editor.on("load", checkEmpty);
+    editor.on("component:add component:remove", checkEmpty);
 
     let toastTimer = 0;
     // Both the Delete key and the toolbar's trash icon run this command.
@@ -246,6 +252,12 @@ export default function VisualEditor({
   return (
     <div className="relative flex h-full min-w-0 flex-1 flex-col">
       <div ref={containerRef} className="zn-visual min-h-0 min-w-0 flex-1 overflow-hidden" />
+      {isEmpty && (
+        <p className="pointer-events-none absolute inset-x-0 top-1/3 z-10 mx-auto max-w-[22rem] rounded-xl border-2 border-dashed border-line bg-page/90 p-5 text-center font-mono text-[0.9375rem] text-ink-soft">
+          This page is empty. Drag a block from <strong>Components</strong> onto it, or type HTML in{" "}
+          <strong>Code</strong>.
+        </p>
+      )}
       {editor && <Breadcrumb editor={editor} selected={selected} />}
       {toast && editor && (
         <div
@@ -292,7 +304,9 @@ function Breadcrumb({ editor, selected }: { editor: Editor; selected: Component 
 
   return (
     <nav aria-label="Selected element" className="flex h-8 shrink-0 items-center gap-1 overflow-x-auto px-3 text-[0.75rem]">
-      {path.length === 0 && <span className="text-muted">Select an element to see where it is.</span>}
+      {path.length === 0 && (
+        <span className="text-muted">Click an element to select it · drag blocks from Components to add more</span>
+      )}
       {path.map((c, i) => (
         <span key={c.getId()} className="flex shrink-0 items-center gap-1">
           {i > 0 && <span aria-hidden="true">›</span>}
@@ -306,6 +320,9 @@ function Breadcrumb({ editor, selected }: { editor: Editor; selected: Component 
           </button>
         </span>
       ))}
+      {selected?.is("image") && (
+        <span className="ml-3 shrink-0 text-muted">Double-click to choose a picture, or paste one with Ctrl+V</span>
+      )}
     </nav>
   );
 }

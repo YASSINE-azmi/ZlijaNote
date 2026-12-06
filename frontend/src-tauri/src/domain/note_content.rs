@@ -64,6 +64,8 @@ pub fn html_problems(html: &str) -> Vec<String> {
 #[derive(Default)]
 struct TagChecker {
     problems: RefCell<Vec<String>>,
+    /// Elements already reported at their start tag; their end tags add nothing new.
+    reported: RefCell<Vec<String>>,
 }
 
 impl TokenSink for TagChecker {
@@ -71,13 +73,40 @@ impl TokenSink for TagChecker {
 
     fn process_token(&self, token: Token, line: u64) -> TokenSinkResult<()> {
         if let Token::TagToken(tag) = token {
-            for problem in tag_problems(&tag) {
+            let name = tag.name.to_string();
+            if tag.kind == TagKind::EndTag && self.reported.borrow().contains(&name) {
+                return TokenSinkResult::Continue;
+            }
+            let problems = tag_problems(&tag);
+            if tag.kind == TagKind::StartTag && !problems.is_empty() {
+                self.reported.borrow_mut().push(name);
+            }
+            for problem in problems {
                 self.problems
                     .borrow_mut()
                     .push(format!("HTML line {line}: {problem}"));
             }
         }
         TokenSinkResult::Continue
+    }
+}
+
+/// What to do instead of an unsupported element, in plain words (RFC-0011, UX #3).
+fn suggestion(name: &str) -> &'static str {
+    match name {
+        "b" => "use <strong> for bold text",
+        "i" => "use <em> for italic text",
+        "u" => "use a <span> with the CSS text-decoration: underline",
+        "s" | "strike" | "del" => "use a <span> with the CSS text-decoration: line-through",
+        "font" | "center" => "use CSS (in the CSS tab) for fonts and alignment",
+        "script" | "noscript" => "notes can't run JavaScript",
+        "style" => "put CSS in the CSS tab instead",
+        "iframe" | "embed" | "object" => "embedded pages aren't supported yet",
+        "html" | "head" | "body" | "title" | "meta" => {
+            "ZlijaNote manages the page around your content; write only what goes inside <body>"
+        }
+        "form" | "select" | "textarea" => "forms aren't supported in notes",
+        _ => "it isn't in the list of supported tags (headings, text, lists, links, images, tables, code)",
     }
 }
 
@@ -90,7 +119,7 @@ fn tag_problems(tag: &Tag) -> Vec<String> {
     };
 
     if !ALLOWED_TAGS.contains(&name) {
-        return vec![format!("{shown} is not allowed")];
+        return vec![format!("{shown} isn't supported: {}", suggestion(name))];
     }
     if tag.kind == TagKind::EndTag {
         return Vec::new();
@@ -102,10 +131,12 @@ fn tag_problems(tag: &Tag) -> Vec<String> {
         let value: String = a.value.chars().filter(|c| !c.is_whitespace()).collect();
         if attr_name.starts_with("on") {
             problems.push(format!(
-                "{shown}: event attribute \"{attr_name}\" is not allowed"
+                "{shown}: remove \"{attr_name}\": notes can't run JavaScript"
             ));
         } else if value.to_ascii_lowercase().starts_with("javascript:") {
-            problems.push(format!("{shown}: javascript: links are not allowed"));
+            problems.push(format!(
+                "{shown}: javascript: links can't be used; link to a note or a web page"
+            ));
         }
     }
 
@@ -115,7 +146,10 @@ fn tag_problems(tag: &Tag) -> Vec<String> {
         .find(|a| &*a.name.local == "type")
         .map(|a| a.value.trim().to_ascii_lowercase());
     if name == "input" && input_type.as_deref() != Some("checkbox") {
-        problems.push("only <input type=\"checkbox\"> is allowed".to_string());
+        problems.push(
+            "<input> can only be a checkbox: add type=\"checkbox\" or use the Checklist block"
+                .to_string(),
+        );
     }
 
     problems
@@ -133,7 +167,7 @@ pub fn css_problems(css: &str) -> Vec<String> {
     let mut chars = css.chars().peekable();
 
     if css.to_ascii_lowercase().contains("</style") {
-        problems.push("CSS: \"</style\" is not allowed in CSS".to_string());
+        problems.push("CSS: \"</style\" can't be used inside CSS".to_string());
     }
 
     while let Some(c) = chars.next() {
@@ -142,7 +176,9 @@ pub fn css_problems(css: &str) -> Vec<String> {
             '{' => open_braces.push(line),
             '}' => {
                 if open_braces.pop().is_none() {
-                    problems.push(format!("CSS line {line}: \"}}\" has no matching \"{{\""));
+                    problems.push(format!(
+                        "CSS line {line}: \"}}\" has no matching \"{{\": remove it, or add the rule's \"{{\""
+                    ));
                 }
             }
             '/' if chars.peek() == Some(&'*') => {
@@ -159,7 +195,9 @@ pub fn css_problems(css: &str) -> Vec<String> {
                     }
                 }
                 if !closed {
-                    problems.push(format!("CSS line {start}: comment is never closed"));
+                    problems.push(format!(
+                        "CSS line {start}: a comment is never closed: end it with */"
+                    ));
                 }
             }
             '"' | '\'' => {
@@ -184,7 +222,9 @@ pub fn css_problems(css: &str) -> Vec<String> {
                     }
                 }
                 if !closed {
-                    problems.push(format!("CSS line {start}: text in quotes is never closed"));
+                    problems.push(format!(
+                        "CSS line {start}: text in quotes is never closed: add the closing quote"
+                    ));
                 }
             }
             _ => {}
@@ -192,7 +232,9 @@ pub fn css_problems(css: &str) -> Vec<String> {
     }
 
     for start in open_braces {
-        problems.push(format!("CSS line {start}: \"{{\" is never closed"));
+        problems.push(format!(
+            "CSS line {start}: \"{{\" is never closed: add \"}}\" to end the rule"
+        ));
     }
 
     problems
@@ -220,18 +262,21 @@ mod tests {
         assert_eq!(
             html_problems(html),
             [
-                "HTML line 2: <script> is not allowed",
-                "HTML line 2: </script> is not allowed",
-                "HTML line 3: <p>: event attribute \"onclick\" is not allowed",
-                "HTML line 4: only <input type=\"checkbox\"> is allowed",
-                "HTML line 5: <a>: javascript: links are not allowed",
-                "HTML line 6: <iframe> is not allowed",
-                "HTML line 6: </iframe> is not allowed",
+                "HTML line 2: <script> isn't supported: notes can't run JavaScript",
+                "HTML line 3: <p>: remove \"onclick\": notes can't run JavaScript",
+                "HTML line 4: <input> can only be a checkbox: add type=\"checkbox\" or use the Checklist block",
+                "HTML line 5: <a>: javascript: links can't be used; link to a note or a web page",
+                "HTML line 6: <iframe> isn't supported: embedded pages aren't supported yet",
             ]
         );
         assert_eq!(
+            html_problems("<b>bold</b>"),
+            ["HTML line 1: <b> isn't supported: use <strong> for bold text"]
+        );
+        // A closing tag with no reported opening one is still worth a message.
+        assert_eq!(
             html_problems("</body><p>"),
-            ["HTML line 1: </body> is not allowed"]
+            ["HTML line 1: </body> isn't supported: ZlijaNote manages the page around your content; write only what goes inside <body>"]
         );
     }
 
@@ -246,26 +291,26 @@ mod tests {
     fn test_css_problems_name_the_line() {
         assert_eq!(
             css_problems(".a {\ncolor: red;\n"),
-            ["CSS line 1: \"{\" is never closed"]
+            ["CSS line 1: \"{\" is never closed: add \"}\" to end the rule"]
         );
         assert_eq!(
             css_problems("\n}"),
-            ["CSS line 2: \"}\" has no matching \"{\""]
+            ["CSS line 2: \"}\" has no matching \"{\": remove it, or add the rule's \"{\""]
         );
         assert_eq!(
             css_problems("/* x"),
-            ["CSS line 1: comment is never closed"]
+            ["CSS line 1: a comment is never closed: end it with */"]
         );
         assert_eq!(
             css_problems(".a { content: \"x }\n"),
             [
-                "CSS line 1: text in quotes is never closed",
-                "CSS line 1: \"{\" is never closed"
+                "CSS line 1: text in quotes is never closed: add the closing quote",
+                "CSS line 1: \"{\" is never closed: add \"}\" to end the rule"
             ]
         );
         assert_eq!(
             css_problems("</style><script>"),
-            ["CSS: \"</style\" is not allowed in CSS"]
+            ["CSS: \"</style\" can't be used inside CSS"]
         );
     }
 }

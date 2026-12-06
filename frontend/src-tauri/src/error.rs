@@ -71,7 +71,7 @@ pub enum AppError {
     #[error("Note has no <style> in its <head> or no <body>")]
     NoteStructureIsInvalid,
 
-    /// One problem per line, each naming its line, e.g. "HTML line 3: <script> is not allowed".
+    /// One problem per line, each naming its line, e.g. "HTML line 3: <b> isn't supported: use <strong> for bold text".
     #[error("{0}")]
     NoteContentIsInvalid(String),
 

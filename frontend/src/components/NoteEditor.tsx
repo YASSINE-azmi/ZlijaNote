@@ -54,6 +54,9 @@ export default function NoteEditor({
   const [tab, setTab] = useState<Tab>("Code");
   const [language, setLanguage] = useState<Language>("html");
   const [error, setError] = useState<string | null>(null);
+  // Problems of a refused save, read from its message (RFC-0011, UX #3).
+  const problems = parseProblems(error);
+  const [jump, setJump] = useState<{ line: number; nonce: number } | null>(null);
   const [editingDetails, setEditingDetails] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   // Bumped after a version is restored: re-reads the file.
@@ -68,6 +71,11 @@ export default function NoteEditor({
   const [panelTab, setPanelTab] = useState<"Blocks" | "Style">("Blocks");
   // Below 1440px the Components panel is a drawer over the canvas, opened on demand.
   const [componentsOpen, setComponentsOpen] = useState(false);
+  useEffect(() => {
+    if (tab !== "Visual" || localStorage.getItem("zn.componentsSeen")) return;
+    localStorage.setItem("zn.componentsSeen", "1");
+    if (window.matchMedia("(max-width: 89.99rem)").matches) setComponentsOpen(true);
+  }, [tab]);
 
   const projectPath = projectOfNote(notePath);
   const dirty = note !== null && (html !== saved.html || css !== saved.css);
@@ -253,10 +261,39 @@ export default function NoteEditor({
           </div>
         </header>
 
-        {error && (
+        {error && problems.length > 0 && (
+          <div
+            role="alert"
+            className="mx-[0.625rem] mb-2 max-h-40 overflow-y-auto rounded-lg bg-red-100 px-4 py-2 text-sm text-red-900"
+          >
+            <p className="font-bold">Not saved yet. Fix these and the note saves by itself:</p>
+            <ul className="mt-1 flex flex-col gap-0.5">
+              {problems.map((problem, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab("Code");
+                      setLanguage(problem.language);
+                      setJump({ line: problem.line, nonce: Date.now() });
+                    }}
+                    className="cursor-pointer text-left hover:underline"
+                    title="Show this line in the code"
+                  >
+                    <span className="font-bold">
+                      {problem.language.toUpperCase()} line {problem.line}
+                    </span>{" "}
+                    — {problem.message}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {error && problems.length === 0 && (
           <p
             role="alert"
-            className="mx-[0.625rem] mb-2 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg bg-red-100 px-4 py-2 text-sm text-red-800"
+            className="mx-[0.625rem] mb-2 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg bg-red-100 px-4 py-2 text-sm text-red-900"
           >
             {error}
           </p>
@@ -286,6 +323,8 @@ export default function NoteEditor({
                 language={language}
                 initialValue={language === "html" ? html : css}
                 onChange={language === "html" ? setHtml : setCss}
+                problems={problems.filter((p) => p.language === language)}
+                jumpTo={jump}
               />
             </>
           )}
@@ -389,4 +428,19 @@ export default function NoteEditor({
       )}
     </div>
   );
+}
+
+/** "Failed to save note: HTML line 3: <b> isn't supported: …" → one entry per line. */
+function parseProblems(error: string | null): { language: Language; line: number; message: string }[] {
+  if (!error) return [];
+  return error
+    .replace(/^Failed to save note: /, "")
+    .split("\n")
+    .map((text) => text.match(/^(HTML|CSS) line (\d+): (.*)$/))
+    .filter((match): match is RegExpMatchArray => match !== null)
+    .map(([, kind, line, message]) => ({
+      language: kind.toLowerCase() as Language,
+      line: Number(line),
+      message,
+    }));
 }
