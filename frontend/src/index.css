@@ -9,9 +9,10 @@
   --zn-panel: #eef1ee;
   --zn-line: #d9e0da;
   --zn-ink: #17201b;
-  --zn-ink-soft: rgb(0 0 0 / 0.5);
-  --zn-ink-faint: rgb(0 0 0 / 0.31);
-  --zn-muted: #68736c;
+  /* Text tokens meet WCAG AA on every surface: 4.5:1, placeholders 3:1 (RFC-0010). */
+  --zn-ink-soft: rgb(0 0 0 / 0.58);
+  --zn-ink-faint: rgb(0 0 0 / 0.46);
+  --zn-muted: #5d6861;
   --zn-field: #ffffff;
   --zn-field-line: #cdd5ce;
   --zn-neutral: #d9d9d9;
@@ -32,13 +33,15 @@
   --zn-line: #374139;
   --zn-ink: #f4f3ed;
   --zn-ink-soft: rgb(255 255 255 / 0.5);
-  --zn-ink-faint: rgb(255 255 255 / 0.31);
+  --zn-ink-faint: rgb(255 255 255 / 0.38);
   --zn-muted: #aab4ad;
   --zn-field: #1e2420;
   --zn-neutral: #1e2420;
   --zn-hover: #262e29;
   --zn-row: #161a18;
   --zn-on-primary: #f4f3ed;
+  /* A calm dark strip instead of the light placeholder, which glared (UX #14). */
+  --zn-banner: #2c3530;
   color-scheme: dark;
 }
 
@@ -63,6 +66,15 @@
   --color-card: var(--zn-card);
   --color-card-ink: var(--zn-card-ink);
   --color-banner: var(--zn-banner);
+}
+
+/* One clear keyboard focus ring everywhere (RFC-0010). Utilities still win, so inputs
+   that draw their own focus border keep it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
 
 body {
