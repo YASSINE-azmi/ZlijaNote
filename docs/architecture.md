@@ -148,6 +148,9 @@ way native desktop apps do:
 - Sizes are in `rem`, so Windows/Linux display scaling and zoom (Ctrl + / Ctrl − /
   Ctrl 0) apply evenly.
 - The window opens at 1280×800, centered, and cannot shrink below 960×600.
+- Tauri's own file drag-and-drop handling is off (`dragDropEnabled: false`): on
+  Windows it swallows HTML5 drag events, which the Visual editor's blocks need.
+  Images come in through the file picker or paste instead.
 - Panels flex between a minimum and the Figma width (`clamp()`); the note editor's
   header adapts to its own width with container queries: the title keeps
   priority, the file name hides first, and the mode tabs move to a second row
