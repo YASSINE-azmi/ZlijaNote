@@ -32,14 +32,14 @@ Files on disk are the source of truth — GrapesJS is only an editor.
 
 ## Storage paths
 
-Following the XDG Base Directory specification on Linux (via Tauri's path APIs,
-not hardcoded):
+Through Tauri's path APIs (not hardcoded): the XDG Base Directory specification
+on Linux, the user's AppData folders on Windows.
 
-| Purpose | Linux path |
-|---|---|
-| Application configuration | `~/.config/zlijanote/` |
-| Application internal data | `~/.local/share/com.zlija.zlijanote/` |
-| User workspaces | Anywhere the user chooses (e.g. `~/Documents/ZlijaNote/`) |
+| Purpose | Linux path | Windows path |
+|---|---|---|
+| Application configuration | `~/.config/com.yassineazmi.zlijanote/` | `%APPDATA%\com.yassineazmi.zlijanote\` |
+| Application internal data | `~/.local/share/com.yassineazmi.zlijanote/` | `%APPDATA%\com.yassineazmi.zlijanote\` |
+| User workspaces | Anywhere the user chooses (e.g. `~/Documents/ZlijaNote/`) | Anywhere the user chooses |
 
 Notes never live inside the config directory — workspaces are user-visible,
 copyable, and easy to back up.
@@ -142,6 +142,7 @@ the source on its own.
 
 ## Distribution
 
-First release: v0.1.0-alpha as an AppImage on Linux (Arch first). After the
+First release: v0.1.0-alpha as a Windows installer (NSIS `.exe`, per-user, not
+code-signed yet) and a Linux AppImage (Arch first), both built in CI. After the
 first version succeeds on Arch: AUR, then consider Flatpak, `.deb`, and `.rpm`
-for other distributions. Windows/macOS later.
+for other distributions. macOS later.

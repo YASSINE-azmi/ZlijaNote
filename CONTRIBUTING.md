@@ -49,7 +49,7 @@ See [Development in the README](README.md#development).
 
 v0.1 is considered "done" only when a brand-new user succeeds at the core scenarios listed in `docs/product-spec.md` — most importantly:
 
-- Installing on Arch Linux and opening the app
+- Installing on Windows and Arch Linux and opening the app
 - Creating a project, dragging components, editing HTML/CSS, and previewing
 - Closing and reopening the app without losing notes
 - Opening a `.html` note outside the app in a browser and seeing it correctly
