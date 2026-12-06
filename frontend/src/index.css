@@ -69,3 +69,41 @@ body {
   background-color: var(--zn-page);
   color: var(--zn-ink);
 }
+
+/* GrapesJS, restyled with the app tokens (RFC-0006). */
+.zn-visual .gjs-editor,
+.zn-blocks .gjs-one-bg {
+  background: transparent;
+  color: var(--color-ink);
+}
+.zn-visual .gjs-cv-canvas {
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+.zn-blocks .gjs-block-category {
+  border-bottom: none;
+}
+.zn-blocks .gjs-block-category .gjs-title {
+  background: transparent;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-weight: 700;
+}
+.zn-blocks .gjs-block {
+  width: calc(50% - 10px);
+  min-height: 56px;
+  margin: 5px;
+  padding: 10px 4px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  box-shadow: none;
+  color: var(--color-ink);
+  font-family: inherit;
+}
+.zn-blocks .gjs-block:hover {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}

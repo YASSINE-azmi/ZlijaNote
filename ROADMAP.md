@@ -94,7 +94,8 @@ Write HTML and CSS by hand, safely.
 Design notes with drag-and-drop, on top of the safe file layer from milestones
 5 and 6.
 
-- RFC: GrapesJS integration and the official ZlijaNote components
+- RFC: [0006 — Visual Editor](docs/decisions/0006-visual-editor.md): GrapesJS integration
+  and the official ZlijaNote components
 - Components: Heading, Paragraph, Card, Image, Checklist, and the rest of the v0.1 set
 - Drag-and-drop, reordering inside containers, selection breadcrumb
 - Inspector: color, padding, border-radius — saved as a CSS class
