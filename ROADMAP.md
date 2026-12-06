@@ -11,9 +11,9 @@ one maintainer, and the order matters more than the calendar.
 
 | | Milestone |
 |---|---|
-| **Now** | 10 — Safety |
-| **Next** | 11 — Release v0.1.0-alpha |
-| **Later** | Nothing else before v0.1.0-alpha |
+| **Now** | 11 — Release v0.1.0-alpha |
+| **Next** | — |
+| **Later** | After v0.1.0-alpha: see "Out of scope" in `docs/product-spec.md` |
 
 ## How progress is measured
 
@@ -122,7 +122,7 @@ Find and order notes.
   after confirmation (moved from milestone 8, see RFC-0007)
 - Scenarios: 16, 17
 
-### 10 — Safety
+### ✅ 10 — Safety
 
 Nothing the user makes is ever lost by accident.
 

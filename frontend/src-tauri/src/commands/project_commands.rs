@@ -105,6 +105,34 @@ pub fn set_note_pinned(request: SetNotePinnedRequest) -> Result<ProjectResponse,
     Ok(project.into())
 }
 
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupProjectRequest {
+    pub project_path: String,
+    /// A `.zip` path the user chose in the save dialog.
+    pub destination_path: String,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupResponse {
+    pub path: String,
+    pub files: usize,
+}
+
+#[tauri::command]
+pub fn backup_project(request: BackupProjectRequest) -> Result<BackupResponse, String> {
+    let project = ProjectService::open_project(Path::new(&request.project_path))
+        .map_err(|e| format!("Failed to open project: {}", e))?;
+    let destination = Path::new(&request.destination_path);
+    let files = ProjectService::backup_project(&project, destination)
+        .map_err(|e| format!("Failed to back up project: {}", e))?;
+    Ok(BackupResponse {
+        path: request.destination_path,
+        files,
+    })
+}
+
 #[tauri::command]
 pub fn open_project(request: OpenProjectRequest) -> Result<ProjectResponse, String> {
     let project = ProjectService::open_project(Path::new(&request.project_path))

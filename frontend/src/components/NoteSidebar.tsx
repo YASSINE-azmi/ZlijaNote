@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { message, save } from "@tauri-apps/plugin-dialog";
 import Banner from "./Banner";
 import CreateNoteModal from "./CreateNote";
 import TrashDialog from "./TrashDialog";
@@ -36,6 +37,29 @@ export default function NoteSidebar({
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [trashCount, setTrashCount] = useState(0);
   const [isTrashOpen, setIsTrashOpen] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
+
+  // "Backup Project" (RFC-0009): the whole project folder as one ZIP, where the user chooses.
+  const backup = async () => {
+    const date = new Date().toISOString().slice(0, 10);
+    const destinationPath = await save({
+      title: "Backup Project",
+      defaultPath: `${project.name}-backup-${date}.zip`,
+      filters: [{ name: "ZIP archive", extensions: ["zip"] }],
+    });
+    if (!destinationPath) return;
+    setBackingUp(true);
+    try {
+      const result = await invoke<{ path: string; files: number }>("backup_project", {
+        request: { projectPath: project.path, destinationPath },
+      });
+      await message(`Backup saved (${result.files} files):\n${result.path}`, { title: "Backup Project" });
+    } catch (err) {
+      await message(String(err), { title: "Backup Project", kind: "error" });
+    } finally {
+      setBackingUp(false);
+    }
+  };
 
   const loadNotes = useCallback(() => {
     invoke<NoteResponse[]>("list_notes", {
@@ -222,15 +246,24 @@ export default function NoteSidebar({
         </ul>
       </section>
 
-      <div className="m-5 flex shrink-0 items-center justify-between">
+      <div className="m-5 flex shrink-0 items-center gap-1">
         <button
           type="button"
           onClick={onOpenSettings}
           aria-label="Settings"
-          className="w-fit cursor-pointer transition-opacity hover:opacity-70"
+          className="mr-auto w-fit cursor-pointer transition-opacity hover:opacity-70"
         >
           <img src="/assets/setting_light.svg" alt="" width={36} height={36} className="dark:hidden" />
           <img src="/assets/ui/settings-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
+        </button>
+        <button
+          type="button"
+          onClick={backup}
+          disabled={backingUp}
+          title="Save the whole project as a ZIP file"
+          className="h-[30px] cursor-pointer rounded-lg px-3 text-[14px] font-bold transition-colors hover:bg-hover disabled:cursor-wait disabled:opacity-50"
+        >
+          {backingUp ? "Backing up…" : "Backup…"}
         </button>
         <button
           type="button"

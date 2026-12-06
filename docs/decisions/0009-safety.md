@@ -71,14 +71,33 @@ version first saves the current one, history holds HTML only.
 
 ### 3.4 Backup (PR b)
 
-Designed in PR (b): "Backup Project…" asks where to save
-`<Project>-backup-<date>.zip` and zips the whole project folder.
+- **Backup…** at the bottom of the project sidebar opens the system save dialog
+  with `<Project>-backup-<YYYY-MM-DD>.zip` suggested.
+- Rust zips **every file** of the project folder (`notes/`, `assets/`,
+  `history/`, `trash/`, `project.zlija.json`) under a top folder named after the
+  project, with DEFLATE compression. The app's own half-written `*.tmp` files
+  are skipped.
+- The ZIP is written to `<chosen>.zip.tmp` and renamed at the end, so a failed
+  backup never leaves a broken file under the chosen name. The save dialog
+  already asks before replacing an existing file.
+- Refused: a name not ending in `.zip`, and any place inside the project folder
+  (the backup would contain itself next time).
+- When done, a message shows the path and the number of files.
+
+| Command | Request | Returns |
+|---|---|---|
+| `backup_project` | `projectPath`, `destinationPath` | `{ path, files }` |
+
+New dependency: the `zip` crate with only the `deflate` feature, and the dialog
+plugin's `allow-save` permission.
 
 ## 4. Drawbacks & Trade-offs
 
 - The Trash is never emptied automatically; there is no "Empty Trash" button
   yet. Deleted notes keep using disk space until deleted forever.
 - Versions can be compared only by looking at them one at a time.
+- Backups are manual; nothing reminds the user to make one. Restoring a backup
+  means unzipping it into the Workspace by hand.
 - A note restored from the Trash may come back under a new file name, which
   breaks links to its old name (RFC-0008); the sidebar shows the new name.
 

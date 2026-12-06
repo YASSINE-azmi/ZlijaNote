@@ -8,6 +8,7 @@ use uuid::Uuid;
 use crate::domain::project::{Project, ProjectMetadata, ProjectName};
 use crate::domain::workspace::Workspace;
 use crate::error::AppError;
+use crate::infrastructure::backup_repository::BackupRepository;
 use crate::infrastructure::project_repository::ProjectRepository;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +39,11 @@ impl ProjectService {
 
     pub fn open_project(project_path: &Path) -> Result<Project, AppError> {
         ProjectRepository::open_project(project_path)
+    }
+
+    /// Zips the whole Project to `destination`; returns the number of files.
+    pub fn backup_project(project: &Project, destination: &Path) -> Result<usize, AppError> {
+        BackupRepository::backup_project(project, destination)
     }
 
     pub fn set_note_pinned(
