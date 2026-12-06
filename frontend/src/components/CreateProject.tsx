@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { message } from "@tauri-apps/plugin-dialog";
+import { notify } from "../feedback";
 import { pickImage } from "../assets";
 import type { ProjectResponse } from "./ProjectList";
 
@@ -55,7 +55,7 @@ export default function CreateProjectModal({
           await invoke("set_project_banner", { request: { projectPath: project.path, sourcePath: bannerSource } });
         } catch (err) {
           // The project exists; only the banner failed. Say so, then show the project.
-          await message(`Project created, but the banner could not be added: ${err}`, { kind: "warning" });
+          notify(`Project created, but the banner could not be added: ${err}`, { kind: "error" });
         }
       }
       onProjectCreated();

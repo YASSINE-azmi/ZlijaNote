@@ -47,8 +47,9 @@ impl NoteService {
         NoteRepository::save_note(note_path, html, css, now)
     }
 
-    /// Moves a note to the Trash and unpins it; returns the updated Project.
-    pub fn trash_note(note_path: &Path, now: OffsetDateTime) -> Result<Project, AppError> {
+    /// Moves a note to the Trash and unpins it; returns the updated Project and the note at
+    /// its new place in `trash/` (so it can be restored right away).
+    pub fn trash_note(note_path: &Path, now: OffsetDateTime) -> Result<(Project, Note), AppError> {
         let note = NoteRepository::trash_note(note_path)?;
         let project_dir = note
             .path()
@@ -57,10 +58,12 @@ impl NoteService {
             .ok_or(AppError::NotePathIsInvalid)?;
         let project = ProjectRepository::open_project(project_dir)?;
         let id = note.metadata().note_id;
-        if project.metadata().pinned_notes.contains(&id) {
-            return ProjectRepository::set_note_pinned(&project, id, false, now);
-        }
-        Ok(project)
+        let project = if project.metadata().pinned_notes.contains(&id) {
+            ProjectRepository::set_note_pinned(&project, id, false, now)?
+        } else {
+            project
+        };
+        Ok((project, note))
     }
 
     pub fn list_trash(project: &Project) -> Result<Vec<Note>, AppError> {
@@ -202,7 +205,8 @@ mod tests {
         let id = note.metadata().note_id;
         ProjectRepository::set_note_pinned(&project, id, true, now).unwrap();
 
-        let project = NoteService::trash_note(note.path(), now).unwrap();
+        let (project, trashed) = NoteService::trash_note(note.path(), now).unwrap();
+        assert!(trashed.path().parent().unwrap().ends_with("trash"));
 
         assert!(project.metadata().pinned_notes.is_empty());
         assert_eq!(NoteService::list_trash(&project).unwrap().len(), 1);

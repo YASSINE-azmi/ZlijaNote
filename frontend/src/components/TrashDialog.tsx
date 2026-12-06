@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { confirm, notify } from "../feedback";
 import type { NoteResponse } from "../notes";
 import { timeAgo } from "../time";
 
@@ -35,11 +35,11 @@ export default function TrashDialog({ projectPath, onClose, onChanged }: TrashDi
 
   const act = async (command: "restore_note" | "delete_note_forever", note: NoteResponse) => {
     if (command === "delete_note_forever") {
-      const sure = await ask(`Delete "${note.title}" and all its saved versions forever? This cannot be undone.`, {
+      const sure = await confirm({
         title: "Delete forever",
-        kind: "warning",
-        okLabel: "Delete forever",
-        cancelLabel: "Cancel",
+        message: `Delete "${note.title}" and all its saved versions forever? This cannot be undone.`,
+        confirmLabel: "Delete forever",
+        danger: true,
       });
       if (!sure) return;
     }
@@ -49,6 +49,7 @@ export default function TrashDialog({ projectPath, onClose, onChanged }: TrashDi
       await invoke(command, { request: { notePath: note.path } });
       await load();
       onChanged();
+      notify(command === "restore_note" ? `Restored "${note.title}"` : `Deleted "${note.title}" forever`);
     } catch (err) {
       setError(String(err));
     } finally {
