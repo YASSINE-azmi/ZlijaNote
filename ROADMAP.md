@@ -126,6 +126,7 @@ Find and order notes.
 
 Nothing the user makes is ever lost by accident.
 
+- RFC: [0009 — Safety](docs/decisions/0009-safety.md)
 - Trash: deleted notes can be restored or permanently deleted
 - Version history: the last 30 versions of each note, restorable
 - Manual "Backup Project" to a ZIP file in a folder the user chooses

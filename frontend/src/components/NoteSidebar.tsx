@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import Banner from "./Banner";
 import CreateNoteModal from "./CreateNote";
+import TrashDialog from "./TrashDialog";
 import type { ProjectResponse } from "./ProjectList";
 import type { NoteResponse } from "../notes";
 import { timeAgo } from "../time";
@@ -33,6 +34,8 @@ export default function NoteSidebar({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"recent" | "title">("recent");
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [trashCount, setTrashCount] = useState(0);
+  const [isTrashOpen, setIsTrashOpen] = useState(false);
 
   const loadNotes = useCallback(() => {
     invoke<NoteResponse[]>("list_notes", {
@@ -45,7 +48,14 @@ export default function NoteSidebar({
       .catch((err) => setError(String(err)));
   }, [project.path]);
 
+  const loadTrashCount = useCallback(() => {
+    invoke<NoteResponse[]>("list_trash", { request: { projectPath: project.path } })
+      .then((trash) => setTrashCount(trash.length))
+      .catch(() => setTrashCount(0));
+  }, [project.path]);
+
   useEffect(loadNotes, [loadNotes, refreshKey]);
+  useEffect(loadTrashCount, [loadTrashCount, refreshKey]);
 
   // Search covers titles only (docs/product-spec.md); "Recent" is the list's default order.
   const allTags = [...new Set(notes.flatMap((note) => note.tags))].sort((a, b) => a.localeCompare(b));
@@ -212,15 +222,35 @@ export default function NoteSidebar({
         </ul>
       </section>
 
-      <button
-        type="button"
-        onClick={onOpenSettings}
-        aria-label="Settings"
-        className="m-5 w-fit shrink-0 cursor-pointer transition-opacity hover:opacity-70"
-      >
-        <img src="/assets/setting_light.svg" alt="" width={36} height={36} className="dark:hidden" />
-        <img src="/assets/ui/settings-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
-      </button>
+      <div className="m-5 flex shrink-0 items-center justify-between">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="Settings"
+          className="w-fit cursor-pointer transition-opacity hover:opacity-70"
+        >
+          <img src="/assets/setting_light.svg" alt="" width={36} height={36} className="dark:hidden" />
+          <img src="/assets/ui/settings-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsTrashOpen(true)}
+          className="h-[30px] cursor-pointer rounded-lg px-3 text-[14px] font-bold transition-colors hover:bg-hover"
+        >
+          Trash ({trashCount})
+        </button>
+      </div>
+
+      {isTrashOpen && (
+        <TrashDialog
+          projectPath={project.path}
+          onClose={() => setIsTrashOpen(false)}
+          onChanged={() => {
+            loadNotes();
+            loadTrashCount();
+          }}
+        />
+      )}
 
       {isCreateModalOpen && (
         <CreateNoteModal

@@ -10,6 +10,8 @@ interface CreateNoteModalProps {
   onNoteCreated: (note: NoteResponse) => void;
   /** Edit this note's title, description, and tags instead of creating one (RFC-0008). */
   existing?: NoteResponse;
+  /** Edit mode only: moves the note to the Trash (RFC-0009). */
+  onTrash?: () => Promise<void>;
 }
 
 export default function CreateNoteModal({
@@ -18,6 +20,7 @@ export default function CreateNoteModal({
   onClose,
   onNoteCreated,
   existing,
+  onTrash,
 }: CreateNoteModalProps) {
   const [name, setName] = useState(existing?.title ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");
@@ -164,6 +167,25 @@ export default function CreateNoteModal({
         )}
 
         {error && <p className="mt-2 text-sm text-red-600">Error: {error}</p>}
+
+        {existing && onTrash && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onTrash();
+              } catch (err) {
+                setError(String(err));
+                setBusy(false);
+              }
+            }}
+            className="mt-3 cursor-pointer text-[14px] text-red-700 underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-400"
+          >
+            Move to Trash
+          </button>
+        )}
 
         <footer className="mt-[24px] flex items-center justify-between pl-[85px] pr-[51px]">
           <button
