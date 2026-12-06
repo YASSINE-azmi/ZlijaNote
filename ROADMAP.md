@@ -183,10 +183,11 @@ Notes and the app look good and are readable for everyone.
 - Dark mode details: banner placeholder, and a deliberate choice for the note
   page color (UX #14)
 
-### 14 — Guidance and feedback
+### ✅ 14 — Guidance and feedback
 
 The app always shows what to do next and what just happened.
 
+- RFC: [0011 — Guidance and Feedback](docs/decisions/0011-guidance-and-feedback.md)
 - A workspace dashboard (projects, recent notes, New Project); opening a project
   opens its latest note; empty projects offer "Create your first note" (UX #2)
 - Save errors in plain words with a suggested fix, marked in the code editor's
