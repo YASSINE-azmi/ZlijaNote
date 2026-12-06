@@ -57,6 +57,8 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
   const [blocksPanel, setBlocksPanel] = useState<HTMLDivElement | null>(null);
   const [stylePanel, setStylePanel] = useState<HTMLDivElement | null>(null);
   const [panelTab, setPanelTab] = useState<"Blocks" | "Style">("Blocks");
+  // Below 1440px the Components panel is a drawer over the canvas, opened on demand.
+  const [componentsOpen, setComponentsOpen] = useState(false);
 
   const projectPath = projectOfNote(notePath);
   const dirty = note !== null && (html !== saved.html || css !== saved.css);
@@ -147,16 +149,21 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
 
   return (
     <div className="flex h-screen min-w-0 flex-1 font-mono text-ink">
-      <main className="flex h-screen min-w-0 flex-1 flex-col">
-        <header className="flex h-[89px] shrink-0 items-center gap-6 pl-[33px] pr-[16px]">
-          <div className="min-w-0 flex-1">
+      <main className="@container flex h-screen min-w-0 flex-1 flex-col">
+        <header className="flex min-h-[5.5625rem] shrink-0 flex-wrap items-center gap-x-6 gap-y-2 py-3 pl-[2.0625rem] pr-[1rem] @max-4xl:pl-[1rem]">
+          <div className="min-w-[22rem] flex-1 @max-4xl:basis-full">
             <div className="flex min-w-0 items-center gap-3">
-              <h1 className="truncate text-[32px] font-bold leading-tight">{note?.title ?? " "}</h1>
+              <h1
+                className="truncate text-[2rem] font-bold leading-tight @max-6xl:text-[1.75rem] @max-4xl:text-[1.5rem]"
+                title={note ? `${note.title} — ${note.fileName}` : undefined}
+              >
+                {note?.title ?? " "}
+              </h1>
               {note && (
                 <button
                   type="button"
                   onClick={() => setEditingDetails(true)}
-                  className="h-[24px] shrink-0 cursor-pointer rounded-lg bg-neutral px-2 text-[12px] font-bold transition-colors hover:bg-hover"
+                  className="h-[1.5rem] shrink-0 cursor-pointer rounded-lg bg-neutral px-2 text-[0.75rem] font-bold transition-colors hover:bg-hover"
                 >
                   Details
                 </button>
@@ -165,13 +172,13 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
                 <button
                   type="button"
                   onClick={() => setShowHistory(true)}
-                  className="h-[24px] shrink-0 cursor-pointer rounded-lg bg-neutral px-2 text-[12px] font-bold transition-colors hover:bg-hover"
+                  className="h-[1.5rem] shrink-0 cursor-pointer rounded-lg bg-neutral px-2 text-[0.75rem] font-bold transition-colors hover:bg-hover"
                 >
                   History
                 </button>
               )}
             </div>
-            <p className="text-[14px]" aria-live="polite">
+            <p className="text-[0.875rem]" aria-live="polite">
               {note === null
                 ? "Opening…"
                 : busy
@@ -184,7 +191,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
             </p>
           </div>
 
-          <div role="tablist" aria-label="Editor mode" className="flex h-[50px] shrink-0 items-center rounded-full bg-neutral">
+          <div role="tablist" aria-label="Editor mode" className="flex h-[3.125rem] shrink-0 items-center rounded-full bg-neutral @max-4xl:h-[2.5rem]">
             {TABS.map((label) => (
               <button
                 key={label}
@@ -192,7 +199,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
                 role="tab"
                 aria-selected={tab === label}
                 onClick={() => switchTo({ tab: label })}
-                className={`h-full rounded-full px-5 text-[20px] font-bold tracking-[-0.8px] ${
+                className={`h-full rounded-full px-5 text-[1.25rem] font-bold tracking-[-0.05rem] @max-4xl:px-4 @max-4xl:text-[1rem] ${
                   tab === label
                     ? "bg-primary text-on-primary"
                     : "cursor-pointer hover:bg-hover"
@@ -203,16 +210,26 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
             ))}
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-4">
+          <div className="flex shrink-0 items-center justify-end gap-4 @max-4xl:ml-auto">
+            {tab === "Visual" && (
+              <button
+                type="button"
+                onClick={() => setComponentsOpen((open) => !open)}
+                aria-expanded={componentsOpen}
+                className="hidden h-[1.875rem] shrink-0 cursor-pointer rounded-lg bg-neutral px-3 text-[1rem] font-bold transition-colors hover:bg-hover max-[90rem]:block"
+              >
+                Components
+              </button>
+            )}
             <button
               type="button"
               onClick={save}
               disabled={!dirty || busy}
-              className="h-[30px] shrink-0 cursor-pointer rounded-lg bg-primary px-4 text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-[1.875rem] shrink-0 cursor-pointer rounded-lg bg-primary px-4 text-[1rem] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               Save
             </button>
-            <span className="truncate text-[24px] font-bold tracking-[-0.96px]" title={notePath}>
+            <span className="truncate text-[1.5rem] font-bold tracking-[-0.06rem] @max-7xl:hidden" title={notePath}>
               [ {note?.fileName ?? "…"} ]
             </span>
           </div>
@@ -221,16 +238,16 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
         {error && (
           <p
             role="alert"
-            className="mx-[10px] mb-2 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg bg-red-100 px-4 py-2 text-sm text-red-800"
+            className="mx-[0.625rem] mb-2 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg bg-red-100 px-4 py-2 text-sm text-red-800"
           >
             {error}
           </p>
         )}
 
-        <div className="mb-[24px] ml-[10px] mr-[10px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-field">
+        <div className="mb-[1.5rem] ml-[0.625rem] mr-[0.625rem] flex min-h-0 flex-1 flex-col overflow-hidden rounded-[0.75rem] bg-field">
           {tab === "Code" && note !== null && (
             <>
-              <div role="tablist" aria-label="Code language" className="flex shrink-0 gap-1 px-[10px] pt-[8px]">
+              <div role="tablist" aria-label="Code language" className="flex shrink-0 gap-1 px-[0.625rem] pt-[0.5rem]">
                 {(["html", "css"] as const).map((lang) => (
                   <button
                     key={lang}
@@ -238,7 +255,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
                     role="tab"
                     aria-selected={language === lang}
                     onClick={() => switchTo({ language: lang })}
-                    className={`h-6 cursor-pointer rounded-lg px-3 text-[12px] font-bold ${
+                    className={`h-6 cursor-pointer rounded-lg px-3 text-[0.75rem] font-bold ${
                       language === lang ? "bg-primary text-on-primary" : "bg-neutral hover:bg-hover"
                     }`}
                   >
@@ -275,12 +292,27 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
       </main>
 
       {tab === "Visual" && (
-        <aside aria-label="Components" className="flex h-screen w-[300px] shrink-0 flex-col bg-panel px-4">
-          <h2 className="mx-auto mt-[18px] w-[240px] rounded-lg bg-page py-1 text-center text-[24px] font-bold">
-            Components
-          </h2>
-          <div className="mt-[18px] mb-[24px] flex min-h-0 flex-1 flex-col rounded-[12px] bg-field">
-            <div role="tablist" aria-label="Components panel" className="mx-auto mt-4 flex h-[30px] shrink-0 rounded-full bg-neutral">
+        <aside
+          aria-label="Components"
+          className={`flex h-screen w-[18.75rem] shrink-0 flex-col bg-panel px-4 max-[90rem]:fixed max-[90rem]:inset-y-0 max-[90rem]:right-0 max-[90rem]:z-40 max-[90rem]:shadow-2xl ${
+            componentsOpen ? "" : "max-[90rem]:hidden"
+          }`}
+        >
+          <div className="mt-[1.125rem] flex items-center gap-2">
+            <h2 className="mx-auto w-full max-w-[15rem] rounded-lg bg-page py-1 text-center text-[1.5rem] font-bold">
+              Components
+            </h2>
+            <button
+              type="button"
+              onClick={() => setComponentsOpen(false)}
+              aria-label="Close Components"
+              className="hidden shrink-0 cursor-pointer rounded-lg px-2 text-[1.25rem] font-bold hover:bg-hover max-[90rem]:block"
+            >
+              ×
+            </button>
+          </div>
+          <div className="mt-[1.125rem] mb-[1.5rem] flex min-h-0 flex-1 flex-col rounded-[0.75rem] bg-field">
+            <div role="tablist" aria-label="Components panel" className="mx-auto mt-4 flex h-[1.875rem] shrink-0 rounded-full bg-neutral">
               {(["Blocks", "Style"] as const).map((name) => (
                 <button
                   key={name}
@@ -288,7 +320,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
                   role="tab"
                   aria-selected={panelTab === name}
                   onClick={() => setPanelTab(name)}
-                  className={`cursor-pointer rounded-full px-3 text-[12px] font-bold ${
+                  className={`cursor-pointer rounded-full px-3 text-[0.75rem] font-bold ${
                     panelTab === name ? "bg-primary text-on-primary" : "hover:bg-hover"
                   }`}
                 >

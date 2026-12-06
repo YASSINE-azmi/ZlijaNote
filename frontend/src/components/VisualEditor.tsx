@@ -250,7 +250,7 @@ export default function VisualEditor({
       {toast && editor && (
         <div
           role="status"
-          className="absolute bottom-12 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-lg bg-ink px-4 py-2 text-[14px] text-page shadow-lg"
+          className="absolute bottom-12 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-lg bg-ink px-4 py-2 text-[0.875rem] text-page shadow-lg"
         >
           Element deleted
           <button
@@ -291,7 +291,7 @@ function Breadcrumb({ editor, selected }: { editor: Editor; selected: Component 
   for (let c = selected; c && c.get("type") !== "wrapper"; c = c.parent() ?? null) path.unshift(c);
 
   return (
-    <nav aria-label="Selected element" className="flex h-8 shrink-0 items-center gap-1 overflow-x-auto px-3 text-[12px]">
+    <nav aria-label="Selected element" className="flex h-8 shrink-0 items-center gap-1 overflow-x-auto px-3 text-[0.75rem]">
       {path.length === 0 && <span className="text-muted">Select an element to see where it is.</span>}
       {path.map((c, i) => (
         <span key={c.getId()} className="flex shrink-0 items-center gap-1">
@@ -326,7 +326,7 @@ const FIELDS = [
 // `version` changes on every editor update, so the fields re-read the rule after undo/redo.
 function Inspector({ editor, selected }: { editor: Editor; selected: Component | null; version: number }) {
   if (!selected) {
-    return <p className="p-4 text-center text-[12px] text-muted">Select an element in the canvas to style it.</p>;
+    return <p className="p-4 text-center text-[0.75rem] text-muted">Select an element in the canvas to style it.</p>;
   }
 
   const current = () => {
@@ -353,7 +353,7 @@ function Inspector({ editor, selected }: { editor: Editor; selected: Component |
       key={selected.getId()}
       aria-label={`Style of ${label(selected)}`}
       onSubmit={(event) => event.preventDefault()}
-      className="flex flex-col gap-4 p-4 text-[12px]"
+      className="flex flex-col gap-4 p-4 text-[0.75rem]"
     >
       <p className="truncate font-bold">{label(selected)}</p>
       {FIELDS.map((field) => {

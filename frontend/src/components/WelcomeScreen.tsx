@@ -68,41 +68,41 @@ export default function WelcomeScreen({
         <img src="/assets/ui/settings-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
       </button>
 
-      <main className="mx-auto flex w-full max-w-[944px] flex-col items-start pt-10 sm:pt-[188px]">
+      <main className="mx-auto flex w-full max-w-[59rem] flex-col items-start pt-[clamp(2.5rem,16vh,11.75rem)]">
         <img
           src="/assets/ui/logo-full.svg"
           alt="ZlijaNote"
           width={943.662}
           height={187.2}
-          className="h-auto w-full dark:hidden"
+          className="h-auto w-[min(100%,126vh)] dark:hidden"
         />
         <img
           src="/assets/ui/logo-full-dark.svg"
           alt="ZlijaNote"
           width={943.662}
           height={187.2}
-          className="hidden h-auto w-full dark:block"
+          className="hidden h-auto w-[min(100%,126vh)] dark:block"
         />
 
-        <section className="mt-[38px] flex w-full flex-col">
-          <h1 className="text-[32px] font-medium">Welcome to ZlijaNote.</h1>
-          <p className="text-[24px] font-medium leading-[2]">
+        <section className="mt-[clamp(1rem,4vh,2.375rem)] flex w-full flex-col">
+          <h1 className="text-[2rem] font-medium">Welcome to ZlijaNote.</h1>
+          <p className="text-[1.5rem] font-medium leading-[2]">
             A local-first workspace for your notes, projects, HTML, and CSS.
           </p>
 
           {error && <p className="font-mono text-sm text-red-600">Error: {error}</p>}
 
-          <div className="mt-[22px] flex flex-col items-start gap-[22px] font-mono">
+          <div className="mt-[1.375rem] flex flex-col items-start gap-[1.375rem] font-mono">
             <button
               onClick={() => setIsCreateModalOpen(true)}
-              className="cursor-pointer rounded-2xl bg-primary px-4 py-2 text-[22px] font-bold text-on-primary transition-colors hover:bg-primary-hover"
+              className="cursor-pointer rounded-2xl bg-primary px-4 py-2 text-[1.375rem] font-bold text-on-primary transition-colors hover:bg-primary-hover"
             >
               Create Workspace
             </button>
 
             <button
               onClick={handleOpenFolder}
-              className="cursor-pointer rounded-2xl border border-line bg-transparent px-4 py-2 text-[22px] font-bold transition-colors hover:bg-hover"
+              className="cursor-pointer rounded-2xl border border-line bg-transparent px-4 py-2 text-[1.375rem] font-bold transition-colors hover:bg-hover"
             >
               Open Workspace
             </button>
@@ -111,17 +111,17 @@ export default function WelcomeScreen({
 
         {isFirstRun && (
           <section className="mt-10 flex w-full flex-col gap-3 font-mono" aria-labelledby="how-it-works">
-            <h2 id="how-it-works" className="text-[24px] font-medium leading-[2] dark:text-muted">
+            <h2 id="how-it-works" className="text-[1.5rem] font-medium leading-[2] dark:text-muted">
               How ZlijaNote works
             </h2>
-            <ul className="flex flex-col gap-2 text-[18px] text-muted">
+            <ul className="flex flex-col gap-2 text-[1.125rem] text-muted">
               {HOW_IT_WORKS.map(([term, description]) => (
                 <li key={term}>
                   <span className="font-bold text-ink">{term}</span> — {description}
                 </li>
               ))}
             </ul>
-            <p className="text-[16px] text-muted">
+            <p className="text-[1rem] text-muted">
               Start by creating a Workspace. We suggest <code>Documents/ZlijaNote</code>.
             </p>
           </section>
@@ -129,7 +129,7 @@ export default function WelcomeScreen({
 
         {recentWorkspaces && recentWorkspaces.length > 0 && (
           <section className="mt-10 flex w-full flex-col gap-3 font-mono">
-            <h2 className="text-[24px] font-medium leading-[2] dark:text-muted">Recent workspaces</h2>
+            <h2 className="text-[1.5rem] font-medium leading-[2] dark:text-muted">Recent workspaces</h2>
             <ul className="flex w-full flex-col gap-2">
               {recentWorkspaces.map((path) => (
                 <li key={path}>

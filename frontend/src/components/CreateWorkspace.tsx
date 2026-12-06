@@ -101,7 +101,7 @@ export default function CreateWorkspaceModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[0.0625rem]"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) {
@@ -113,7 +113,7 @@ export default function CreateWorkspaceModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-workspace-title"
-        className="w-full max-w-[590px] rounded-2xl border border-line bg-page p-5 text-ink shadow-2xl"
+        className="max-h-full w-full max-w-[36.875rem] overflow-y-auto rounded-2xl border border-line bg-page p-5 text-ink shadow-2xl"
       >
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -121,7 +121,7 @@ export default function CreateWorkspaceModal({
 
             <h2
               id="create-workspace-title"
-              className="font-mono text-[21px] font-bold"
+              className="font-mono text-[1.3125rem] font-bold"
             >
               Create Workspace
             </h2>
@@ -139,14 +139,14 @@ export default function CreateWorkspaceModal({
           </button>
         </header>
 
-        <p className="mt-7 max-w-[510px] font-mono text-[16px] leading-relaxed">
+        <p className="mt-7 max-w-[31.875rem] font-mono text-[1rem] leading-relaxed">
           Set up a local folder for your projects, notes, assets, and styles.
         </p>
 
         <div className="mt-7 flex flex-col gap-2">
           <label
             htmlFor="workspace-name"
-            className="font-mono text-[16px] font-medium"
+            className="font-mono text-[1rem] font-medium"
           >
             Workspace name
           </label>
@@ -162,14 +162,14 @@ export default function CreateWorkspaceModal({
               }
             }}
             placeholder="Personal Notes"
-            className="h-8 w-full rounded-lg border border-field-line bg-field px-4 font-mono text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="h-8 w-full rounded-lg border border-field-line bg-field px-4 font-mono text-[1rem] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
           />
         </div>
 
         <div className="mt-3 flex flex-col gap-2">
           <label
             htmlFor="workspace-location"
-            className="font-mono text-[16px] font-medium"
+            className="font-mono text-[1rem] font-medium"
           >
             Location
           </label>
@@ -180,14 +180,14 @@ export default function CreateWorkspaceModal({
               value={parentPath}
               readOnly
               placeholder="Select a folder..."
-              className="h-9 min-w-0 flex-1 rounded-lg border border-field-line bg-field px-4 font-mono text-[16px] text-muted outline-none placeholder:text-ink-faint"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-field-line bg-field px-4 font-mono text-[1rem] text-muted outline-none placeholder:text-ink-faint"
             />
 
             <button
               type="button"
               onClick={handleBrowse}
               disabled={busy}
-              className="h-12 shrink-0 cursor-pointer rounded-xl border border-field-line bg-field px-4 font-mono text-[16px] transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-12 shrink-0 cursor-pointer rounded-xl border border-field-line bg-field px-4 font-mono text-[1rem] transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               Browse...
             </button>
@@ -203,7 +203,7 @@ export default function CreateWorkspaceModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="cursor-pointer rounded-lg bg-neutral px-5 py-1.5 font-mono text-[16px] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-lg bg-neutral px-5 py-1.5 font-mono text-[1rem] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -212,7 +212,7 @@ export default function CreateWorkspaceModal({
             type="button"
             onClick={handleCreate}
             disabled={busy || !workspaceName.trim() || !parentPath.trim()}
-            className="cursor-pointer rounded-xl bg-primary px-6 py-2 font-mono text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-xl bg-primary px-6 py-2 font-mono text-[1rem] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Creating..." : "Create Workspace"}
           </button>

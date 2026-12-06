@@ -74,7 +74,7 @@ export default function CreateProjectModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[0.0625rem]"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) {
@@ -86,14 +86,14 @@ export default function CreateProjectModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-project-title"
-        className="w-full max-w-[590px] rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
+        className="max-h-full w-full max-w-[36.875rem] overflow-y-auto rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
       >
         <header className="flex items-center justify-between">
-          <div className="flex items-center gap-[11px]">
+          <div className="flex items-center gap-[0.6875rem]">
             <img src="/assets/ui/dialog-logo.svg" alt="" width={36} height={36} />
             <h2
               id="create-project-title"
-              className="text-[20px] font-medium leading-[2]"
+              className="text-[1.25rem] font-medium leading-[2]"
             >
               Create Project
             </h2>
@@ -111,11 +111,11 @@ export default function CreateProjectModal({
           </button>
         </header>
 
-        <p className="mt-[26px] text-[16px] leading-[1.5]">
+        <p className="mt-[1.625rem] text-[1rem] leading-[1.5]">
           Create a local project for related notes and assets.
         </p>
 
-        <label htmlFor="project-name" className="mt-[10px] block text-[16px] leading-[2]">
+        <label htmlFor="project-name" className="mt-[0.625rem] block text-[1rem] leading-[2]">
           Project name
         </label>
         <input
@@ -125,12 +125,12 @@ export default function CreateProjectModal({
           onChange={(event) => setName(event.target.value)}
           onKeyDown={submitOnEnter}
           placeholder="Rust Learning"
-          className="mt-[3px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+          className="mt-[0.1875rem] h-[1.875rem] w-full max-w-[32.9375rem] rounded-lg border border-field-line bg-field px-[1.125rem] text-[1rem] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
 
         <label
           htmlFor="project-description"
-          className="mt-[11px] block text-[16px] leading-[2]"
+          className="mt-[0.6875rem] block text-[1rem] leading-[2]"
         >
           Description — optional
         </label>
@@ -140,46 +140,46 @@ export default function CreateProjectModal({
           onChange={(event) => setDescription(event.target.value)}
           onKeyDown={submitOnEnter}
           placeholder="Notes, examples, and experiments for learning Rust."
-          className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+          className="mt-[0.0625rem] h-[1.875rem] w-full max-w-[32.9375rem] rounded-lg border border-field-line bg-field px-[1.125rem] text-[1rem] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
 
-        <p className="mt-[11px] text-[16px] leading-[2]">Banner — optional</p>
-        <div className="mt-[1px] flex max-w-[527px] items-center gap-3">
+        <p className="mt-[0.6875rem] text-[1rem] leading-[2]">Banner — optional</p>
+        <div className="mt-[0.0625rem] flex max-w-[32.9375rem] items-center gap-3">
           <button
             type="button"
             disabled={busy}
             onClick={async () => setBannerSource((await pickImage()) ?? bannerSource)}
-            className="h-[30px] shrink-0 cursor-pointer rounded-lg bg-neutral px-4 text-[14px] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-[1.875rem] shrink-0 cursor-pointer rounded-lg bg-neutral px-4 text-[0.875rem] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             Choose image…
           </button>
-          <span className="truncate text-[14px] text-ink-soft" title={bannerSource ?? undefined}>
+          <span className="truncate text-[0.875rem] text-ink-soft" title={bannerSource ?? undefined}>
             {bannerSource ? bannerSource.split(/[\\/]/).pop() : "No image"}
           </span>
           {bannerSource && (
             <button
               type="button"
               onClick={() => setBannerSource(null)}
-              className="cursor-pointer text-[14px] underline"
+              className="cursor-pointer text-[0.875rem] underline"
             >
               Remove
             </button>
           )}
         </div>
 
-        <p className="mt-[11px] text-[14px] leading-[2] text-ink-soft">
+        <p className="mt-[0.6875rem] text-[0.875rem] leading-[2] text-ink-soft">
           This project will be created in:{" "}
           <span className="font-medium">{workspaceName}</span>
         </p>
 
         {error && <p className="mt-2 text-sm text-red-600">Error: {error}</p>}
 
-        <footer className="mt-[24px] flex items-center justify-between pl-[85px] pr-[51px]">
+        <footer className="mt-[1.5rem] flex items-center justify-between pl-[5.3125rem] pr-[3.1875rem]">
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="h-[30px] w-[100px] cursor-pointer rounded-lg bg-neutral text-[16px] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-[1.875rem] w-[6.25rem] cursor-pointer rounded-lg bg-neutral text-[1rem] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -188,7 +188,7 @@ export default function CreateProjectModal({
             type="button"
             onClick={handleCreate}
             disabled={busy || !name.trim()}
-            className="h-[30px] w-[200px] cursor-pointer rounded-lg bg-primary text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-[1.875rem] w-[12.5rem] cursor-pointer rounded-lg bg-primary text-[1rem] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Creating..." : "Create Project"}
           </button>

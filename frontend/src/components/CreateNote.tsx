@@ -75,7 +75,7 @@ export default function CreateNoteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[0.0625rem]"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) {
@@ -87,14 +87,14 @@ export default function CreateNoteModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-note-title"
-        className="w-full max-w-[590px] rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
+        className="max-h-full w-full max-w-[36.875rem] overflow-y-auto rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
       >
         <header className="flex items-center justify-between">
-          <div className="flex items-center gap-[11px]">
+          <div className="flex items-center gap-[0.6875rem]">
             <img src="/assets/ui/dialog-logo.svg" alt="" width={36} height={36} />
             <h2
               id="create-note-title"
-              className="text-[20px] font-medium leading-[2]"
+              className="text-[1.25rem] font-medium leading-[2]"
             >
               {existing ? "Note details" : "New Note"}
             </h2>
@@ -112,13 +112,13 @@ export default function CreateNoteModal({
           </button>
         </header>
 
-        <p className="mt-[26px] text-[16px] leading-[1.5]">
+        <p className="mt-[1.625rem] text-[1rem] leading-[1.5]">
           {existing
             ? "Title, description, and tags are saved in the note's <head>. The file name stays the same."
             : "Create a blank note, saved as a real .html file."}
         </p>
 
-        <label htmlFor="note-title" className="mt-[10px] block text-[16px] leading-[2]">
+        <label htmlFor="note-title" className="mt-[0.625rem] block text-[1rem] leading-[2]">
           Title
         </label>
         <input
@@ -128,12 +128,12 @@ export default function CreateNoteModal({
           onChange={(event) => setName(event.target.value)}
           onKeyDown={submitOnEnter}
           placeholder="Rust Ownership"
-          className="mt-[3px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+          className="mt-[0.1875rem] h-[1.875rem] w-full max-w-[32.9375rem] rounded-lg border border-field-line bg-field px-[1.125rem] text-[1rem] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
 
         <label
           htmlFor="note-description"
-          className="mt-[11px] block text-[16px] leading-[2]"
+          className="mt-[0.6875rem] block text-[1rem] leading-[2]"
         >
           Description — optional
         </label>
@@ -143,12 +143,12 @@ export default function CreateNoteModal({
           onChange={(event) => setDescription(event.target.value)}
           onKeyDown={submitOnEnter}
           placeholder="Moves, borrowing, and references."
-          className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+          className="mt-[0.0625rem] h-[1.875rem] w-full max-w-[32.9375rem] rounded-lg border border-field-line bg-field px-[1.125rem] text-[1rem] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
 
         {existing ? (
           <>
-            <label htmlFor="note-tags" className="mt-[11px] block text-[16px] leading-[2]">
+            <label htmlFor="note-tags" className="mt-[0.6875rem] block text-[1rem] leading-[2]">
               Tags — separated by commas
             </label>
             <input
@@ -157,11 +157,11 @@ export default function CreateNoteModal({
               onChange={(event) => setTags(event.target.value)}
               onKeyDown={submitOnEnter}
               placeholder="rust, ownership"
-              className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+              className="mt-[0.0625rem] h-[1.875rem] w-full max-w-[32.9375rem] rounded-lg border border-field-line bg-field px-[1.125rem] text-[1rem] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
             />
           </>
         ) : (
-          <p className="mt-[11px] text-[14px] leading-[2] text-ink-soft">
+          <p className="mt-[0.6875rem] text-[0.875rem] leading-[2] text-ink-soft">
             This note will be created in: <span className="font-medium">{projectName}</span>
           </p>
         )}
@@ -181,18 +181,18 @@ export default function CreateNoteModal({
                 setBusy(false);
               }
             }}
-            className="mt-3 cursor-pointer text-[14px] text-red-700 underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-400"
+            className="mt-3 cursor-pointer text-[0.875rem] text-red-700 underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-400"
           >
             Move to Trash
           </button>
         )}
 
-        <footer className="mt-[24px] flex items-center justify-between pl-[85px] pr-[51px]">
+        <footer className="mt-[1.5rem] flex items-center justify-between pl-[5.3125rem] pr-[3.1875rem]">
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="h-[30px] w-[100px] cursor-pointer rounded-lg bg-neutral text-[16px] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-[1.875rem] w-[6.25rem] cursor-pointer rounded-lg bg-neutral text-[1rem] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -201,7 +201,7 @@ export default function CreateNoteModal({
             type="button"
             onClick={handleCreate}
             disabled={busy || !name.trim()}
-            className="h-[30px] w-[200px] cursor-pointer rounded-lg bg-primary text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-[1.875rem] w-[12.5rem] cursor-pointer rounded-lg bg-primary text-[1rem] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Saving..." : existing ? "Save Details" : "Create Note"}
           </button>
