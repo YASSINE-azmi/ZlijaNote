@@ -7,6 +7,7 @@ import ProjectList, { type ProjectResponse } from "./components/ProjectList";
 import SettingsScreen from "./components/SettingsScreen";
 import NoteSidebar from "./components/NoteSidebar";
 import NoteEditor from "./components/NoteEditor";
+import Dashboard from "./components/Dashboard";
 import { applyTheme, type Theme } from "./theme";
 
 interface WorkspaceResponse {
@@ -38,6 +39,11 @@ export default function App() {
     if (leave) setNoteDirty(false);
     return leave;
   }
+
+  // Ask the sidebars to open their New Note / New Project dialogs (empty states, dashboard).
+  const [newNoteSignal, setNewNoteSignal] = useState(0);
+  const [newProjectSignal, setNewProjectSignal] = useState(0);
+  const [projectsVersion, setProjectsVersion] = useState(0);
 
   // Bumped when the open note's title, description, or tags change from the sidebar.
   const [metaVersion, setMetaVersion] = useState(0);
@@ -108,14 +114,18 @@ export default function App() {
     }
   }
 
-  async function handleOpenProject(projectPath: string) {
+  /** Opens a project with a note: the given one, or its most recently edited (UX #2). */
+  async function handleOpenProject(projectPath: string, openNotePath?: string) {
     setError(null);
     try {
       const res = await invoke<ProjectResponse>("open_project", {
         request: { projectPath },
       });
+      const notes = openNotePath
+        ? []
+        : await invoke<NoteResponse[]>("list_notes", { request: { projectPath } }).catch(() => []);
       setProject(res);
-      setNotePath(null);
+      setNotePath(openNotePath ?? notes[0]?.path ?? null);
     } catch (e) {
       setError(String(e));
     }
@@ -163,6 +173,7 @@ export default function App() {
           onOpenSettings={openSettings}
           onProjectChange={setProject}
           onTrashNote={trashNote}
+          newNoteSignal={newNoteSignal}
           onNoteDetailsChanged={(note) => {
             if (note.path === notePath) setMetaVersion((v) => v + 1);
           }}
@@ -191,7 +202,20 @@ export default function App() {
               metaVersion={metaVersion}
             />
           ) : (
-            <p className="m-auto font-mono text-muted">Open a note or create a new one.</p>
+            <section className="m-auto flex max-w-[28rem] flex-col items-center gap-3 p-6 text-center font-mono">
+              <h1 className="text-[1.5rem] font-bold">No note open</h1>
+              <p className="text-ink-soft">
+                Open a note from the list, or create one. Every note is a real .html file you can also open in
+                any browser.
+              </p>
+              <button
+                type="button"
+                onClick={() => setNewNoteSignal((n) => n + 1)}
+                className="mt-2 h-[2.5rem] cursor-pointer rounded-lg bg-primary px-5 text-[1rem] font-bold text-on-primary transition-colors hover:bg-primary-hover"
+              >
+                Create a note
+              </button>
+            </section>
           )}
         </div>
       </div>
@@ -206,11 +230,19 @@ export default function App() {
         onOpenProject={handleOpenProject}
         onOpenSettings={() => setShowSettings(true)}
         onSwitchWorkspace={() => setWorkspace(null)}
+        newProjectSignal={newProjectSignal}
+        onProjectsChanged={() => setProjectsVersion((v) => v + 1)}
       />
 
-      <main className="flex flex-1 flex-col font-mono">
+      <main className="flex min-w-0 flex-1 flex-col">
         {errorBanner}
-        <p className="m-auto text-muted">Open a project or create a new one.</p>
+        <Dashboard
+          workspace={workspace}
+          refreshKey={projectsVersion}
+          onOpenProject={handleOpenProject}
+          onOpenNote={handleOpenProject}
+          onNewProject={() => setNewProjectSignal((n) => n + 1)}
+        />
       </main>
     </div>
   );

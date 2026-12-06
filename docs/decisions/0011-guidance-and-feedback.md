@@ -27,7 +27,7 @@ confirmations used Windows system dialogs while everything else was in-app, that
 pinning, restoring, and backing up gave no feedback, that deleting and renaming
 were hidden in the Details dialog, and that no shortcut was discoverable.
 
-## 3. Detailed Design (part a)
+## 3a. Detailed Design (part a)
 
 ### 3.1 Confirmations and toasts (UX #7)
 
@@ -76,6 +76,45 @@ has the accessible name "Switch workspace (current: …)".
 sheet anywhere; Settings shows the same table; the Save button's tooltip names
 Ctrl+S.
 
+## 3b. Detailed Design (part b)
+
+### 3.5 Dashboard and empty states (UX #2)
+
+- The workspace's main area is a **dashboard**: the workspace name, a
+  **New Project** button, **Recently edited** (the 8 latest notes across all
+  projects, each opening its project and note), and the project cards with note
+  counts.
+- An empty workspace shows "Your workspace is ready" with **Create your first
+  project**.
+- Opening a project opens its most recently edited note. With no note open, the
+  main area offers **Create a note**. These buttons open the existing New Project
+  and New Note dialogs; a request left over from an earlier screen never reopens
+  them.
+
+### 3.6 Save errors in plain words (UX #3)
+
+- Every message says what to do: `<b> isn't supported: use <strong> for bold
+  text`, `remove "onclick": notes can't run JavaScript`, `"{" is never closed:
+  add "}" to end the rule`. Unsupported elements get a specific suggestion
+  (`b`, `i`, `u`, `s`, `font`, `center`, `script`, `style`, `iframe`, page
+  elements, forms) or a short generic one.
+- An element reported at its opening tag is not reported again at its closing
+  tag; a stray closing tag (e.g. `</body>`) still is.
+- The editor shows "Not saved yet. Fix these and the note saves by itself:"
+  with one line per problem. Clicking one switches to Code and the right
+  language and selects the line. The code editor marks those lines in its
+  gutter (CodeMirror lint) with the message on hover.
+
+### 3.7 Visual editor onboarding (UX #6)
+
+- Block tiles have line icons and larger labels.
+- An empty page shows "This page is empty. Drag a block from Components onto
+  it, or type HTML in Code."
+- The bar under the canvas explains selection when nothing is selected, and how
+  to change a picture when an image is selected.
+- On windows narrower than 1440px, the Components drawer opens by itself the
+  first time the Visual tab is used.
+
 ## 4. Drawbacks & Trade-offs
 
 - Toasts disappear after 5 seconds; Undo is not available after that (the
@@ -83,6 +122,10 @@ Ctrl+S.
 - A note restored by Undo is no longer pinned (moving to the Trash unpins).
 - The project menu has only Open and Backup for now; project rename and delete
   are not designed yet.
+- The dashboard reads the notes of every project with notes to find the recent
+  ones; fine for personal workspaces, worth an index if workspaces grow large.
+- Gutter marks show the lines of the last refused save; they update at the next
+  save, not while typing.
 
 ## 5. Alternatives
 

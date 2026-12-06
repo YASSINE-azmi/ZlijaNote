@@ -463,9 +463,8 @@ mod tests {
         };
         assert_eq!(
             message,
-            "HTML line 1: <script> is not allowed\n\
-             HTML line 1: </script> is not allowed\n\
-             CSS line 1: \"{\" is never closed"
+            "HTML line 1: <script> isn't supported: notes can't run JavaScript\n\
+             CSS line 1: \"{\" is never closed: add \"}\" to end the rule"
         );
 
         assert_eq!(fs::read_to_string(note.path()).unwrap(), before);

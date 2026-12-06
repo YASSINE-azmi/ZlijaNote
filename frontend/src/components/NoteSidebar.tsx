@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { notify } from "../feedback";
 import { backupProject } from "../backup";
@@ -24,6 +24,8 @@ interface NoteSidebarProps {
   onTrashNote: (notePath: string) => void;
   /** A note's title, description, or tags changed from the sidebar. */
   onNoteDetailsChanged: (note: NoteResponse) => void;
+  /** Changes when the main area asks for the New Note dialog ("Create your first note"). */
+  newNoteSignal?: number;
 }
 
 export default function NoteSidebar({
@@ -36,10 +38,17 @@ export default function NoteSidebar({
   onProjectChange,
   onTrashNote,
   onNoteDetailsChanged,
+  newNoteSignal,
 }: NoteSidebarProps) {
   const [notes, setNotes] = useState<NoteResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  // Only requests made while this sidebar is shown count, not one left from earlier.
+  const seenNoteSignal = useRef(newNoteSignal);
+  useEffect(() => {
+    if (newNoteSignal !== seenNoteSignal.current) setIsCreateModalOpen(true);
+    seenNoteSignal.current = newNoteSignal;
+  }, [newNoteSignal]);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"recent" | "title">("recent");
   const [activeTag, setActiveTag] = useState<string | null>(null);
