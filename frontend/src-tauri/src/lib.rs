@@ -14,10 +14,16 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_log::Builder::new().build())
+        .register_uri_scheme_protocol("zlija", |_ctx, request| {
+            commands::asset_commands::serve_asset(&request)
+        })
         .invoke_handler(tauri::generate_handler![
             get_backend_status,
             commands::app_config_commands::load_app_config,
             commands::app_config_commands::set_theme,
+            commands::asset_commands::import_image,
+            commands::asset_commands::save_pasted_image,
+            commands::asset_commands::set_project_banner,
             commands::workspace_commands::create_workspace,
             commands::workspace_commands::open_workspace,
             commands::project_commands::create_project,

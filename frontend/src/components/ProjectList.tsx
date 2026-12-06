@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import Banner from "./Banner";
 import CreateProjectModal from "./CreateProject";
 
 export interface ProjectResponse {
@@ -105,7 +106,7 @@ export default function ProjectList({
                   : "border-banner/50"
               }`}
             >
-              <div className="h-16 w-full shrink-0 rounded-lg bg-banner" />
+              <Banner project={project} />
               <p className="mt-[4px] truncate px-[10.7px] text-[16px] font-medium">
                 {project.name}
               </p>

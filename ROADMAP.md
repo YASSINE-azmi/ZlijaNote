@@ -11,9 +11,9 @@ one maintainer, and the order matters more than the calendar.
 
 | | Milestone |
 |---|---|
-| **Now** | 8 — Assets |
-| **Next** | 9 — Organization |
-| **Later** | 10 → 11, ending with the v0.1.0-alpha release |
+| **Now** | 9 — Organization |
+| **Next** | 10 — Safety |
+| **Later** | 11, ending with the v0.1.0-alpha release |
 
 ## How progress is measured
 
@@ -101,10 +101,11 @@ Design notes with drag-and-drop, on top of the safe file layer from milestones
 - Inspector: color, padding, border-radius — saved as a CSS class
 - Scenarios: 5, 6, 7, 8
 
-### 8 — Assets
+### ✅ 8 — Assets
 
 Images and files that belong to a project.
 
+- RFC: [0007 — Assets](docs/decisions/0007-assets.md)
 - Shared `assets/` folder per project
 - Add images from the file picker or the clipboard into an Image block
 - Project banner
@@ -116,6 +117,8 @@ Find and order notes.
 
 - Search by note title
 - Tags, pinned notes, recent notes
+- Links in Preview: other notes open in the app, external URLs in the browser
+  after confirmation (moved from milestone 8, see RFC-0007)
 - Scenarios: 16, 17
 
 ### 10 — Safety

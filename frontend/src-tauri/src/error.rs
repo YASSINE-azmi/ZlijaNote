@@ -75,6 +75,13 @@ pub enum AppError {
     #[error("{0}")]
     NoteContentIsInvalid(String),
 
+    // Asset Errors
+    #[error("Only images can be added (png, jpg, jpeg, gif, webp, svg)")]
+    AssetTypeNotSupported,
+
+    #[error("Image not found in the project's assets folder")]
+    AssetNotFound,
+
     // System Errors
     #[error("I/O error: {0}")]
     IoError(#[from] std::io::Error),

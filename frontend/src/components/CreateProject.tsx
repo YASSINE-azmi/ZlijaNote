@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { message } from "@tauri-apps/plugin-dialog";
+import { pickImage } from "../assets";
+import type { ProjectResponse } from "./ProjectList";
 
 interface CreateProjectModalProps {
   workspaceName: string;
@@ -16,6 +19,7 @@ export default function CreateProjectModal({
 }: CreateProjectModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [bannerSource, setBannerSource] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,9 +47,17 @@ export default function CreateProjectModal({
     setError(null);
 
     try {
-      await invoke("create_project", {
+      const project = await invoke<ProjectResponse>("create_project", {
         request: { workspacePath, name, description },
       });
+      if (bannerSource) {
+        try {
+          await invoke("set_project_banner", { request: { projectPath: project.path, sourcePath: bannerSource } });
+        } catch (err) {
+          // The project exists; only the banner failed. Say so, then show the project.
+          await message(`Project created, but the banner could not be added: ${err}`, { kind: "warning" });
+        }
+      }
       onProjectCreated();
     } catch (err) {
       setError(String(err));
@@ -130,6 +142,30 @@ export default function CreateProjectModal({
           placeholder="Notes, examples, and experiments for learning Rust."
           className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
+
+        <p className="mt-[11px] text-[16px] leading-[2]">Banner — optional</p>
+        <div className="mt-[1px] flex max-w-[527px] items-center gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => setBannerSource((await pickImage()) ?? bannerSource)}
+            className="h-[30px] shrink-0 cursor-pointer rounded-lg bg-neutral px-4 text-[14px] font-bold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Choose image…
+          </button>
+          <span className="truncate text-[14px] text-ink-soft" title={bannerSource ?? undefined}>
+            {bannerSource ? bannerSource.split(/[\\/]/).pop() : "No image"}
+          </span>
+          {bannerSource && (
+            <button
+              type="button"
+              onClick={() => setBannerSource(null)}
+              className="cursor-pointer text-[14px] underline"
+            >
+              Remove
+            </button>
+          )}
+        </div>
 
         <p className="mt-[11px] text-[14px] leading-[2] text-ink-soft">
           This project will be created in:{" "}

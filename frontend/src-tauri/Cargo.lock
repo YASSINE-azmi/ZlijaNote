@@ -4751,6 +4751,7 @@ version = "0.1.0"
 dependencies = [
  "html5ever",
  "log",
+ "percent-encoding",
  "serde",
  "serde_json",
  "tauri",
