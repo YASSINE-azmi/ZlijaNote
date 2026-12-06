@@ -142,6 +142,9 @@ export default function App() {
               notePath={notePath}
               onDirtyChange={handleDirtyChange}
               onSaved={() => setNotesVersion((v) => v + 1)}
+              onOpenNote={async (path) => {
+                if (path !== notePath && (await confirmLeaveNote())) setNotePath(path);
+              }}
             />
           ) : (
             <p className="m-auto font-mono text-muted">Open a note or create a new one.</p>

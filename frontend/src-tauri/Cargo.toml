@@ -25,6 +25,7 @@ uuid = { version = "1.20.0", features = ["v4", "serde"] }
 time = { version = "0.3.41", features = ["serde", "macros", "formatting", "parsing"] }
 thiserror = "2.0.20"
 tauri-plugin-dialog = "2.7.2"
+tauri-plugin-opener = "2"
 html5ever = "0.38"
 percent-encoding = "2.3"
 

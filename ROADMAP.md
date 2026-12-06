@@ -11,9 +11,9 @@ one maintainer, and the order matters more than the calendar.
 
 | | Milestone |
 |---|---|
-| **Now** | 9 — Organization |
-| **Next** | 10 — Safety |
-| **Later** | 11, ending with the v0.1.0-alpha release |
+| **Now** | 10 — Safety |
+| **Next** | 11 — Release v0.1.0-alpha |
+| **Later** | Nothing else before v0.1.0-alpha |
 
 ## How progress is measured
 
@@ -111,7 +111,7 @@ Images and files that belong to a project.
 - Project banner
 - Scenarios: 3 (banner), 14
 
-### 9 — Organization
+### ✅ 9 — Organization
 
 Find and order notes.
 

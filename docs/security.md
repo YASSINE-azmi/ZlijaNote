@@ -71,7 +71,8 @@ v0.1 Preview rule:
 - JavaScript: forbidden
 - External resources: forbidden by default
 - iframe: disabled or heavily sandboxed
-- Links: open in the external browser after confirmation
+- Links: open in the external browser after confirmation; links to other notes
+  open in the app (RFC-0008)
 
 This keeps "runs without internet" true: the note does not depend on external
 sites, fonts, or scripts.
