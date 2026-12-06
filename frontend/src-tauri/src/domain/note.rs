@@ -48,6 +48,18 @@ impl NoteTitle {
     }
 }
 
+/// Tags as stored: trimmed, without commas (the separator in `zlijanote:tags`), no empty
+/// ones, no duplicates (case-insensitive), in the order given.
+pub fn clean_tags(tags: &[String]) -> Vec<String> {
+    let mut clean: Vec<String> = Vec::new();
+    for tag in tags.iter().flat_map(|t| t.split(',')).map(str::trim) {
+        if !tag.is_empty() && !clean.iter().any(|c| c.to_lowercase() == tag.to_lowercase()) {
+            clean.push(tag.to_string());
+        }
+    }
+    clean
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NoteMetadata {
     pub schema_version: u32,
@@ -104,6 +116,12 @@ mod tests {
             NoteTitle::new("   "),
             Err(AppError::NoteTitleIsEmpty)
         ));
+    }
+
+    #[test]
+    fn test_clean_tags() {
+        let tags = [" rust ", "", "Rust", "web, css", "تعلم"].map(String::from);
+        assert_eq!(clean_tags(&tags), ["rust", "web", "css", "تعلم"]);
     }
 
     #[test]

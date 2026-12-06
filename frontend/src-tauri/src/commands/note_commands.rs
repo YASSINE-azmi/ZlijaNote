@@ -125,6 +125,29 @@ pub fn save_note(request: SaveNoteRequest) -> Result<NoteResponse, String> {
     Ok(note.into())
 }
 
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateNoteDetailsRequest {
+    pub note_path: String,
+    pub title: String,
+    pub description: String,
+    pub tags: Vec<String>,
+}
+
+#[tauri::command]
+pub fn update_note_details(request: UpdateNoteDetailsRequest) -> Result<NoteResponse, String> {
+    let input = CreateNoteInput {
+        title: request.title,
+        description: request.description,
+    };
+    let path = Path::new(&request.note_path);
+    let now = OffsetDateTime::now_utc();
+    let note = NoteService::update_details(path, input, &request.tags, now)
+        .map_err(|e| format!("Failed to update note details: {}", e))?;
+
+    Ok(note.into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

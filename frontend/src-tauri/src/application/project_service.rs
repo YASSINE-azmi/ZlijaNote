@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use time::OffsetDateTime;
+use uuid::Uuid;
 
 use crate::domain::project::{Project, ProjectMetadata, ProjectName};
 use crate::domain::workspace::Workspace;
@@ -37,6 +38,15 @@ impl ProjectService {
 
     pub fn open_project(project_path: &Path) -> Result<Project, AppError> {
         ProjectRepository::open_project(project_path)
+    }
+
+    pub fn set_note_pinned(
+        project: &Project,
+        note_id: Uuid,
+        pinned: bool,
+        now: OffsetDateTime,
+    ) -> Result<Project, AppError> {
+        ProjectRepository::set_note_pinned(project, note_id, pinned, now)
     }
 }
 

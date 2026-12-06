@@ -8,6 +8,8 @@ interface CreateNoteModalProps {
   projectPath: string;
   onClose: () => void;
   onNoteCreated: (note: NoteResponse) => void;
+  /** Edit this note's title, description, and tags instead of creating one (RFC-0008). */
+  existing?: NoteResponse;
 }
 
 export default function CreateNoteModal({
@@ -15,9 +17,11 @@ export default function CreateNoteModal({
   projectPath,
   onClose,
   onNoteCreated,
+  existing,
 }: CreateNoteModalProps) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [name, setName] = useState(existing?.title ?? "");
+  const [description, setDescription] = useState(existing?.description ?? "");
+  const [tags, setTags] = useState(existing?.tags.join(", ") ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,9 +49,13 @@ export default function CreateNoteModal({
     setError(null);
 
     try {
-      const note = await invoke<NoteResponse>("create_note", {
-        request: { projectPath, title: name, description },
-      });
+      const note = existing
+        ? await invoke<NoteResponse>("update_note_details", {
+            request: { notePath: existing.path, title: name, description, tags: tags.split(",") },
+          })
+        : await invoke<NoteResponse>("create_note", {
+            request: { projectPath, title: name, description },
+          });
       onNoteCreated(note);
     } catch (err) {
       setError(String(err));
@@ -85,7 +93,7 @@ export default function CreateNoteModal({
               id="create-note-title"
               className="text-[20px] font-medium leading-[2]"
             >
-              New Note
+              {existing ? "Note details" : "New Note"}
             </h2>
           </div>
 
@@ -102,7 +110,9 @@ export default function CreateNoteModal({
         </header>
 
         <p className="mt-[26px] text-[16px] leading-[1.5]">
-          Create a blank note, saved as a real .html file.
+          {existing
+            ? "Title, description, and tags are saved in the note's <head>. The file name stays the same."
+            : "Create a blank note, saved as a real .html file."}
         </p>
 
         <label htmlFor="note-title" className="mt-[10px] block text-[16px] leading-[2]">
@@ -133,10 +143,25 @@ export default function CreateNoteModal({
           className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
 
-        <p className="mt-[11px] text-[14px] leading-[2] text-ink-soft">
-          This note will be created in:{" "}
-          <span className="font-medium">{projectName}</span>
-        </p>
+        {existing ? (
+          <>
+            <label htmlFor="note-tags" className="mt-[11px] block text-[16px] leading-[2]">
+              Tags — separated by commas
+            </label>
+            <input
+              id="note-tags"
+              value={tags}
+              onChange={(event) => setTags(event.target.value)}
+              onKeyDown={submitOnEnter}
+              placeholder="rust, ownership"
+              className="mt-[1px] h-[30px] w-full max-w-[527px] rounded-lg border border-field-line bg-field px-[18px] text-[16px] outline-none placeholder:text-ink-faint focus:border-primary focus:ring-2 focus:ring-primary/15"
+            />
+          </>
+        ) : (
+          <p className="mt-[11px] text-[14px] leading-[2] text-ink-soft">
+            This note will be created in: <span className="font-medium">{projectName}</span>
+          </p>
+        )}
 
         {error && <p className="mt-2 text-sm text-red-600">Error: {error}</p>}
 
@@ -156,7 +181,7 @@ export default function CreateNoteModal({
             disabled={busy || !name.trim()}
             className="h-[30px] w-[200px] cursor-pointer rounded-lg bg-primary text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? "Creating..." : "Create Note"}
+            {busy ? "Saving..." : existing ? "Save Details" : "Create Note"}
           </button>
         </footer>
       </section>

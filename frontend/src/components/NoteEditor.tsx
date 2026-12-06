@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import CodeEditor from "./CodeEditor";
+import CreateNoteModal from "./CreateNote";
 import VisualEditor from "./VisualEditor";
 import { notesBaseUrl, projectOfNote } from "../assets";
 import type { NoteResponse } from "../notes";
@@ -48,6 +49,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
   const [tab, setTab] = useState<Tab>("Code");
   const [language, setLanguage] = useState<Language>("html");
   const [error, setError] = useState<string | null>(null);
+  const [editingDetails, setEditingDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
   const [blocksPanel, setBlocksPanel] = useState<HTMLDivElement | null>(null);
@@ -128,7 +130,18 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
       <main className="flex h-screen min-w-0 flex-1 flex-col">
         <header className="flex h-[89px] shrink-0 items-center gap-6 pl-[33px] pr-[16px]">
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[32px] font-bold leading-tight">{note?.title ?? " "}</h1>
+            <div className="flex min-w-0 items-center gap-3">
+              <h1 className="truncate text-[32px] font-bold leading-tight">{note?.title ?? " "}</h1>
+              {note && (
+                <button
+                  type="button"
+                  onClick={() => setEditingDetails(true)}
+                  className="h-[24px] shrink-0 cursor-pointer rounded-lg bg-neutral px-2 text-[12px] font-bold transition-colors hover:bg-hover"
+                >
+                  Details
+                </button>
+              )}
+            </div>
             <p className="text-[14px]" aria-live="polite">
               {note === null
                 ? "Opening…"
@@ -262,6 +275,19 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
             <div ref={setStylePanel} className={`min-h-0 flex-1 overflow-y-auto ${panelTab === "Style" ? "" : "hidden"}`} />
           </div>
         </aside>
+      )}
+      {editingDetails && note && (
+        <CreateNoteModal
+          projectName=""
+          projectPath={projectPath}
+          existing={note}
+          onClose={() => setEditingDetails(false)}
+          onNoteCreated={(updated) => {
+            setEditingDetails(false);
+            setNote(updated);
+            onSaved(updated);
+          }}
+        />
       )}
     </div>
   );

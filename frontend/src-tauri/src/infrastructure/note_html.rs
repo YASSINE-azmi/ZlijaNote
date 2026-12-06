@@ -119,6 +119,42 @@ pub fn set_updated(content: &str, updated_at: OffsetDateTime) -> Result<String, 
     Ok(result)
 }
 
+/// Returns `content` with only the title, description, and tags values replaced (escaped);
+/// nothing else changes. The note must have all three tags, as notes the app creates do.
+pub fn set_details(
+    content: &str,
+    title: &NoteTitle,
+    description: &str,
+    tags: &[String],
+) -> Result<String, AppError> {
+    let head = head_range(content);
+    let metas = meta_tags(content, head.clone());
+    let content_of = |name: &str| {
+        metas
+            .iter()
+            .find(|meta| meta.name == name)
+            .map(|meta| meta.content.clone())
+            .ok_or(AppError::NoteMetadataIsInvalid)
+    };
+
+    let mut edits = [
+        (
+            title_range(content, head).ok_or(AppError::NoteMetadataIsInvalid)?,
+            escape(title.as_str()),
+        ),
+        (content_of(META_DESCRIPTION)?, escape(description)),
+        (content_of(META_TAGS)?, escape(&tags.join(", "))),
+    ];
+    // Replace from the end so earlier ranges stay valid.
+    edits.sort_by_key(|(range, _)| std::cmp::Reverse(range.start));
+
+    let mut result = content.to_string();
+    for (range, value) in edits {
+        result.replace_range(range, &value);
+    }
+    Ok(result)
+}
+
 /// The two parts a user edits in Code mode: the inside of `<body>` and of the `<style>`
 /// in `<head>`, exactly as they are in the file.
 pub fn split_parts(content: &str) -> Result<(String, String), AppError> {
@@ -191,11 +227,16 @@ fn head_range(content: &str) -> Range<usize> {
 }
 
 fn title_text(content: &str, head: Range<usize>) -> Option<String> {
+    title_range(content, head).map(|range| unescape(content[range].trim()))
+}
+
+/// Byte range of the text inside `<title>`.
+fn title_range(content: &str, head: Range<usize>) -> Option<Range<usize>> {
     let lower = content.to_ascii_lowercase();
     let open = head.start + lower[head.clone()].find("<title")?;
     let text_start = open + lower[open..].find('>')? + 1;
     let text_end = text_start + lower[text_start..].find("</title")?;
-    Some(unescape(content[text_start..text_end].trim()))
+    Some(text_start..text_end)
 }
 
 struct MetaTag {
@@ -374,6 +415,25 @@ mod tests {
             split_parts("<html><head></head><body></body></html>"),
             Err(AppError::NoteStructureIsInvalid)
         ));
+    }
+
+    #[test]
+    fn test_set_details_changes_only_those_values() {
+        let html = render_new_note(&sample())
+            .unwrap()
+            .replace("<body>\n", "<body>\n<p>keep</p>\n");
+        let title = NoteTitle::new("Traits & <Bounds>").unwrap();
+        let tags = vec!["rust".to_string(), "generics".to_string()];
+
+        let changed = set_details(&html, &title, "Where clauses", &tags).unwrap();
+
+        let metadata = parse_metadata(&changed).unwrap();
+        assert_eq!(metadata.title, title);
+        assert_eq!(metadata.description, "Where clauses");
+        assert_eq!(metadata.tags, tags);
+        assert_eq!(metadata.note_id, parse_metadata(&html).unwrap().note_id);
+        assert_eq!(split_parts(&changed).unwrap(), split_parts(&html).unwrap());
+        assert!(changed.contains("<title>Traits &amp; &lt;Bounds&gt;</title>"));
     }
 
     #[test]

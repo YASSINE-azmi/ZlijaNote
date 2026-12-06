@@ -115,6 +115,7 @@ Images and files that belong to a project.
 
 Find and order notes.
 
+- RFC: [0008 — Organization and Links](docs/decisions/0008-organization-and-links.md)
 - Search by note title
 - Tags, pinned notes, recent notes
 - Links in Preview: other notes open in the app, external URLs in the browser

@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use time::OffsetDateTime;
+use uuid::Uuid;
 
 use crate::domain::project::{Project, ProjectMetadata};
 use crate::domain::workspace::Workspace;
@@ -93,8 +94,27 @@ impl ProjectRepository {
         let mut metadata = project.metadata().clone();
         metadata.banner_path = Some(Path::new(ASSETS_DIRECTORY).join(file_name));
         metadata.updated_at = now;
+        Self::save_metadata(project, &metadata)
+    }
 
-        let json = serde_json::to_string_pretty(&metadata)
+    /// Pins or unpins a note by id; pinning twice keeps one entry.
+    pub fn set_note_pinned(
+        project: &Project,
+        note_id: Uuid,
+        pinned: bool,
+        now: OffsetDateTime,
+    ) -> Result<Project, AppError> {
+        let mut metadata = project.metadata().clone();
+        metadata.pinned_notes.retain(|id| *id != note_id);
+        if pinned {
+            metadata.pinned_notes.push(note_id);
+        }
+        metadata.updated_at = now;
+        Self::save_metadata(project, &metadata)
+    }
+
+    fn save_metadata(project: &Project, metadata: &ProjectMetadata) -> Result<Project, AppError> {
+        let json = serde_json::to_string_pretty(metadata)
             .map_err(|_| AppError::ProjectMetadataCannotBeWritten)?;
         fs::write(project.path().join(PROJECT_METADATA_FILE), json)
             .map_err(|_| AppError::ProjectMetadataCannotBeWritten)?;
@@ -142,6 +162,33 @@ mod tests {
     use crate::domain::workspace::WorkspaceName;
     use crate::infrastructure::workspace_repository::WorkspaceRepository;
     use tempfile::tempdir;
+
+    #[test]
+    fn test_pin_unpin_and_older_files_without_pins() {
+        let temp = tempdir().unwrap();
+        let ws_name = WorkspaceName::new("WS").unwrap();
+        let workspace = WorkspaceRepository::create_workspace(temp.path(), ws_name).unwrap();
+        let now = time::OffsetDateTime::now_utc();
+        let metadata = ProjectMetadata::new(ProjectName::new("Rust").unwrap(), String::new(), now);
+        let project = ProjectRepository::create_project(&workspace, metadata).unwrap();
+        let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
+
+        let project = ProjectRepository::set_note_pinned(&project, a, true, now).unwrap();
+        let project = ProjectRepository::set_note_pinned(&project, b, true, now).unwrap();
+        let project = ProjectRepository::set_note_pinned(&project, a, true, now).unwrap();
+        assert_eq!(project.metadata().pinned_notes, [b, a]);
+        let project = ProjectRepository::set_note_pinned(&project, b, false, now).unwrap();
+        assert_eq!(project.metadata().pinned_notes, [a]);
+
+        // Files written before milestone 9 have no `pinned_notes`.
+        let file = project.path().join(PROJECT_METADATA_FILE);
+        let json = fs::read_to_string(&file).unwrap();
+        let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        value.as_object_mut().unwrap().remove("pinned_notes");
+        fs::write(&file, value.to_string()).unwrap();
+        let reopened = ProjectRepository::open_project(project.path()).unwrap();
+        assert!(reopened.metadata().pinned_notes.is_empty());
+    }
 
     #[test]
     fn test_create_project_success_and_verify_disk_content() {
