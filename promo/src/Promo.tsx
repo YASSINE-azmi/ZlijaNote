@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   AbsoluteFill,
+  Html5Audio,
   Img,
   Sequence,
   continueRender,
@@ -82,6 +83,12 @@ export function Promo() {
           </Sequence>
         ))}
       </div>
+      {/* Voice-over: public/voice/1..6.mp3, one per scene, starting a third of a second in. */}
+      {Object.values(SCENES).map(([from], i) => (
+        <Sequence key={i} from={from + 10} layout="none">
+          <Html5Audio src={staticFile(`voice/${i + 1}.mp3`)} />
+        </Sequence>
+      ))}
     </AbsoluteFill>
   );
 }
