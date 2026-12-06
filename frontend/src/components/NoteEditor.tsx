@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import CodeEditor from "./CodeEditor";
+import VisualEditor from "./VisualEditor";
 import type { NoteResponse } from "../notes";
 import { timeAgo } from "../time";
 
@@ -19,11 +20,7 @@ interface OpenNoteResponse {
 type Tab = "Code" | "Preview" | "Visual";
 type Language = "html" | "css";
 
-const TABS: { label: Tab; hint: string }[] = [
-  { label: "Code", hint: "" },
-  { label: "Preview", hint: "" },
-  { label: "Visual", hint: "The visual editor comes in milestone 7" },
-];
+const TABS: Tab[] = ["Code", "Preview", "Visual"];
 
 /** Save this long after the last keystroke (RFC-0005). */
 const AUTO_SAVE_DELAY_MS = 3_000;
@@ -50,6 +47,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
+  const [blocksPanel, setBlocksPanel] = useState<HTMLDivElement | null>(null);
 
   const dirty = note !== null && (html !== saved.html || css !== saved.css);
 
@@ -120,98 +118,137 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
   };
 
   return (
-    <main className="flex h-screen min-w-0 flex-1 flex-col font-mono text-ink">
-      <header className="flex h-[89px] shrink-0 items-center gap-6 pl-[33px] pr-[16px]">
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[32px] font-bold leading-tight">{note?.title ?? " "}</h1>
-          <p className="text-[14px]" aria-live="polite">
-            {note === null
-              ? "Opening…"
-              : busy
-                ? "Saving…"
-                : dirty && error
-                  ? "Not saved · fix the problems below"
-                  : dirty
-                    ? "Unsaved changes"
-                    : `Saved · ${timeAgo(note.updatedAt)}`}
-          </p>
-        </div>
+    <div className="flex h-screen min-w-0 flex-1 font-mono text-ink">
+      <main className="flex h-screen min-w-0 flex-1 flex-col">
+        <header className="flex h-[89px] shrink-0 items-center gap-6 pl-[33px] pr-[16px]">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[32px] font-bold leading-tight">{note?.title ?? " "}</h1>
+            <p className="text-[14px]" aria-live="polite">
+              {note === null
+                ? "Opening…"
+                : busy
+                  ? "Saving…"
+                  : dirty && error
+                    ? "Not saved · fix the problems below"
+                    : dirty
+                      ? "Unsaved changes"
+                      : `Saved · ${timeAgo(note.updatedAt)}`}
+            </p>
+          </div>
 
-        <div role="tablist" aria-label="Editor mode" className="flex h-[50px] shrink-0 items-center rounded-full bg-neutral">
-          {TABS.map(({ label, hint }) => (
+          <div role="tablist" aria-label="Editor mode" className="flex h-[50px] shrink-0 items-center rounded-full bg-neutral">
+            {TABS.map((label) => (
+              <button
+                key={label}
+                type="button"
+                role="tab"
+                aria-selected={tab === label}
+                onClick={() => switchTo({ tab: label })}
+                className={`h-full rounded-full px-5 text-[20px] font-bold tracking-[-0.8px] ${
+                  tab === label
+                    ? "bg-primary text-on-primary"
+                    : "cursor-pointer hover:bg-hover"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-4">
             <button
-              key={label}
               type="button"
-              role="tab"
-              aria-selected={tab === label}
-              disabled={label === "Visual"}
-              title={hint || undefined}
-              onClick={() => switchTo({ tab: label })}
-              className={`h-full rounded-full px-5 text-[20px] font-bold tracking-[-0.8px] ${
-                tab === label
-                  ? "bg-primary text-on-primary"
-                  : "cursor-pointer enabled:hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
-              }`}
+              onClick={save}
+              disabled={!dirty || busy}
+              className="h-[30px] shrink-0 cursor-pointer rounded-lg bg-primary px-4 text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {label}
+              Save
             </button>
-          ))}
-        </div>
+            <span className="truncate text-[24px] font-bold tracking-[-0.96px]" title={notePath}>
+              [ {note?.fileName ?? "…"} ]
+            </span>
+          </div>
+        </header>
 
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-4">
-          <button
-            type="button"
-            onClick={save}
-            disabled={!dirty || busy}
-            className="h-[30px] shrink-0 cursor-pointer rounded-lg bg-primary px-4 text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        {error && (
+          <p
+            role="alert"
+            className="mx-[10px] mb-2 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg bg-red-100 px-4 py-2 text-sm text-red-800"
           >
-            Save
-          </button>
-          <span className="truncate text-[24px] font-bold tracking-[-0.96px]" title={notePath}>
-            [ {note?.fileName ?? "…"} ]
-          </span>
-        </div>
-      </header>
-
-      {error && (
-        <p
-          role="alert"
-          className="mx-[10px] mb-2 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg bg-red-100 px-4 py-2 text-sm text-red-800"
-        >
-          {error}
-        </p>
-      )}
-
-      <div className="mb-[24px] ml-[10px] mr-[10px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-field">
-        {tab === "Code" && note !== null && (
-          <>
-            <div role="tablist" aria-label="Code language" className="flex shrink-0 gap-1 px-[10px] pt-[8px]">
-              {(["html", "css"] as const).map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  role="tab"
-                  aria-selected={language === lang}
-                  onClick={() => switchTo({ language: lang })}
-                  className={`h-6 cursor-pointer rounded-lg px-3 text-[12px] font-bold ${
-                    language === lang ? "bg-primary text-on-primary" : "bg-neutral hover:bg-hover"
-                  }`}
-                >
-                  {lang.toUpperCase()}
-                </button>
-              ))}
-            </div>
-            <CodeEditor
-              key={`${notePath}:${language}`}
-              language={language}
-              initialValue={language === "html" ? html : css}
-              onChange={language === "html" ? setHtml : setCss}
-            />
-          </>
+            {error}
+          </p>
         )}
-        {tab === "Preview" && note !== null && <Preview html={html} css={css} />}
-      </div>
-    </main>
+
+        <div className="mb-[24px] ml-[10px] mr-[10px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-field">
+          {tab === "Code" && note !== null && (
+            <>
+              <div role="tablist" aria-label="Code language" className="flex shrink-0 gap-1 px-[10px] pt-[8px]">
+                {(["html", "css"] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    role="tab"
+                    aria-selected={language === lang}
+                    onClick={() => switchTo({ language: lang })}
+                    className={`h-6 cursor-pointer rounded-lg px-3 text-[12px] font-bold ${
+                      language === lang ? "bg-primary text-on-primary" : "bg-neutral hover:bg-hover"
+                    }`}
+                  >
+                    {lang.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              <CodeEditor
+                key={`${notePath}:${language}`}
+                language={language}
+                initialValue={language === "html" ? html : css}
+                onChange={language === "html" ? setHtml : setCss}
+              />
+            </>
+          )}
+          {tab === "Preview" && note !== null && <Preview html={html} css={css} />}
+          {tab === "Visual" && note !== null && blocksPanel && (
+            <VisualEditor
+              key={notePath}
+              html={html}
+              css={css}
+              blocksPanel={blocksPanel}
+              onChange={(nextHtml, nextCss) => {
+                setHtml(nextHtml);
+                setCss(nextCss);
+              }}
+              onSave={() => saveRef.current()}
+            />
+          )}
+        </div>
+      </main>
+
+      {tab === "Visual" && (
+        <aside aria-label="Components" className="flex h-screen w-[300px] shrink-0 flex-col bg-panel px-4">
+          <h2 className="mx-auto mt-[18px] w-[240px] rounded-lg bg-page py-1 text-center text-[24px] font-bold">
+            Components
+          </h2>
+          <div className="mt-[18px] mb-[24px] flex min-h-0 flex-1 flex-col rounded-[12px] bg-field">
+            <div role="tablist" aria-label="Components panel" className="mx-auto mt-4 flex h-[30px] rounded-full bg-neutral">
+              <button type="button" role="tab" aria-selected className="rounded-full bg-primary px-3 text-[12px] font-bold text-on-primary">
+                Blocks
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={false}
+                disabled
+                title="The Style inspector comes next in milestone 7"
+                className="cursor-not-allowed rounded-full px-3 text-[12px] font-bold opacity-50"
+              >
+                Style
+              </button>
+            </div>
+            <div ref={setBlocksPanel} className="zn-blocks min-h-0 flex-1 overflow-y-auto p-2" />
+          </div>
+        </aside>
+      )}
+    </div>
   );
 }
 

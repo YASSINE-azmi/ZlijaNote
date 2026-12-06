@@ -31,6 +31,7 @@ const ALLOWED_TAGS: &[&str] = &[
     "small",
     "blockquote",
     "hr",
+    "br",
     "ul",
     "ol",
     "li",
@@ -205,7 +206,7 @@ mod tests {
     fn test_whitelisted_html_has_no_problems() {
         let html = r#"
 <main class="x"><h1 style="color: red">Hi</h1>
-<p>a <a href="./other.html">link</a> <img src="a.png" alt=""></p>
+<p>a <a href="./other.html">link</a><br><img src="a.png" alt=""></p>
 <label><input type="checkbox" checked> done</label>
 <!-- <script> in a comment is fine -->
 </main>"#;

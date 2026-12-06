@@ -94,7 +94,8 @@ not saved until the user fixes it. Preview is broader and displays unsupported
 HTML read-only.
 
 - **Document and layout:** `main`, `section`, `div`, `article`, `header`, `footer`
-- **Text:** `h1`–`h6`, `p`, `span`, `strong`, `em`, `mark`, `small`, `blockquote`, `hr`
+- **Text:** `h1`–`h6`, `p`, `span`, `strong`, `em`, `mark`, `small`, `blockquote`, `hr`,
+  `br`
 - **Lists:** `ul`, `ol`, `li`
 - **Links and images:** `a`, `img`
 - **Tables:** `table`, `thead`, `tbody`, `tr`, `th`, `td`
