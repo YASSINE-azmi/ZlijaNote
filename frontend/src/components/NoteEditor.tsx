@@ -48,6 +48,8 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
   const [blocksPanel, setBlocksPanel] = useState<HTMLDivElement | null>(null);
+  const [stylePanel, setStylePanel] = useState<HTMLDivElement | null>(null);
+  const [panelTab, setPanelTab] = useState<"Blocks" | "Style">("Blocks");
 
   const dirty = note !== null && (html !== saved.html || css !== saved.css);
 
@@ -207,12 +209,13 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
             </>
           )}
           {tab === "Preview" && note !== null && <Preview html={html} css={css} />}
-          {tab === "Visual" && note !== null && blocksPanel && (
+          {tab === "Visual" && note !== null && blocksPanel && stylePanel && (
             <VisualEditor
               key={notePath}
               html={html}
               css={css}
               blocksPanel={blocksPanel}
+              stylePanel={stylePanel}
               onChange={(nextHtml, nextCss) => {
                 setHtml(nextHtml);
                 setCss(nextCss);
@@ -229,22 +232,28 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
             Components
           </h2>
           <div className="mt-[18px] mb-[24px] flex min-h-0 flex-1 flex-col rounded-[12px] bg-field">
-            <div role="tablist" aria-label="Components panel" className="mx-auto mt-4 flex h-[30px] rounded-full bg-neutral">
-              <button type="button" role="tab" aria-selected className="rounded-full bg-primary px-3 text-[12px] font-bold text-on-primary">
-                Blocks
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={false}
-                disabled
-                title="The Style inspector comes next in milestone 7"
-                className="cursor-not-allowed rounded-full px-3 text-[12px] font-bold opacity-50"
-              >
-                Style
-              </button>
+            <div role="tablist" aria-label="Components panel" className="mx-auto mt-4 flex h-[30px] shrink-0 rounded-full bg-neutral">
+              {(["Blocks", "Style"] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="tab"
+                  aria-selected={panelTab === name}
+                  onClick={() => setPanelTab(name)}
+                  className={`cursor-pointer rounded-full px-3 text-[12px] font-bold ${
+                    panelTab === name ? "bg-primary text-on-primary" : "hover:bg-hover"
+                  }`}
+                >
+                  {name}
+                </button>
+              ))}
             </div>
-            <div ref={setBlocksPanel} className="zn-blocks min-h-0 flex-1 overflow-y-auto p-2" />
+            {/* Both stay mounted: GrapesJS draws the blocks into the first one once. */}
+            <div
+              ref={setBlocksPanel}
+              className={`zn-blocks min-h-0 flex-1 overflow-y-auto p-2 ${panelTab === "Blocks" ? "" : "hidden"}`}
+            />
+            <div ref={setStylePanel} className={`min-h-0 flex-1 overflow-y-auto ${panelTab === "Style" ? "" : "hidden"}`} />
           </div>
         </aside>
       )}

@@ -11,9 +11,9 @@ one maintainer, and the order matters more than the calendar.
 
 | | Milestone |
 |---|---|
-| **Now** | 7 — Visual editor |
-| **Next** | 8 — Assets |
-| **Later** | 9 → 11, ending with the v0.1.0-alpha release |
+| **Now** | 8 — Assets |
+| **Next** | 9 — Organization |
+| **Later** | 10 → 11, ending with the v0.1.0-alpha release |
 
 ## How progress is measured
 
@@ -89,7 +89,7 @@ Write HTML and CSS by hand, safely.
   (see [`docs/security.md`](docs/security.md))
 - Scenarios: 9, 10, 11, 12, 13, 21
 
-### 7 — Visual editor
+### ✅ 7 — Visual editor
 
 Design notes with drag-and-drop, on top of the safe file layer from milestones
 5 and 6.
