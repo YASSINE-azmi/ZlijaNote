@@ -3,9 +3,12 @@ import { createPortal } from "react-dom";
 import grapesjs, { type BlockProperties, type Component, type Editor } from "grapesjs";
 import parserPostCss from "grapesjs-parser-postcss";
 import "grapesjs/dist/css/grapes.min.css";
+import { importImage, notesBaseUrl, pickImage, savePastedImage } from "../assets";
 import { splitVisualCss, withVisualCss } from "../visualCss";
 
 interface VisualEditorProps {
+  /** The project folder; images are added to its `assets/`. */
+  projectPath: string;
   /** Read once on mount; remount (React `key`) to load another note. */
   html: string;
   css: string;
@@ -14,6 +17,7 @@ interface VisualEditorProps {
   stylePanel: HTMLElement;
   onChange: (html: string, css: string) => void;
   onSave: () => void;
+  onError: (message: string) => void;
 }
 
 // Official ZlijaNote components (docs/architecture.md). Every block uses whitelisted tags
@@ -106,10 +110,19 @@ const BLOCKS: (BlockProperties & { id: string })[] = [
 /** How long the "Element deleted — Undo" toast stays. */
 const TOAST_MS = 5_000;
 
-export default function VisualEditor({ html, css, blocksPanel, stylePanel, onChange, onSave }: VisualEditorProps) {
+export default function VisualEditor({
+  projectPath,
+  html,
+  css,
+  blocksPanel,
+  stylePanel,
+  onChange,
+  onSave,
+  onError,
+}: VisualEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const callbacks = useRef({ onChange, onSave });
-  callbacks.current = { onChange, onSave };
+  const callbacks = useRef({ onChange, onSave, onError });
+  callbacks.current = { onChange, onSave, onError };
   const [editor, setEditor] = useState<Editor | null>(null);
   const [selected, setSelected] = useState<Component | null>(null);
   const [version, setVersion] = useState(0);
@@ -150,13 +163,64 @@ export default function VisualEditor({ html, css, blocksPanel, stylePanel, onCha
       icon: "<i>I</i>",
       result: (rte) => rte.insertHTML(`<em>${rte.selection()}</em>`),
     });
+    // `../assets/x.png` in the note resolves to the project's images (RFC-0007).
+    editor.on("canvas:frame:load:head", ({ window }: { window: Window }) => {
+      const base = window.document.createElement("base");
+      base.href = notesBaseUrl(projectPath);
+      window.document.head.prepend(base);
+    });
+
+    // Double-clicking an Image opens the file picker instead of GrapesJS's asset manager.
+    const pickInto = async (target?: Component) => {
+      try {
+        const source = await pickImage();
+        if (source && target) target.set("src", (await importImage(projectPath, source)).src);
+      } catch (err) {
+        callbacks.current.onError(String(err));
+      }
+    };
+    // The typings expect the built-in asset manager's return value; ours returns nothing.
+    editor.Commands.add("open-assets", {
+      run: (_editor: Editor, _sender: unknown, opts: { target?: Component }) => void pickInto(opts.target),
+    } as never);
+
+    // Pasting an image: fills the selected Image, or adds a new Image after the selection.
+    editor.on("canvas:frame:load", ({ window }: { window: Window }) => {
+      window.document.addEventListener(
+        "paste",
+        async (event) => {
+          const file = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+          if (!file) return;
+          event.preventDefault();
+          event.stopPropagation();
+          try {
+            const { src } = await savePastedImage(projectPath, file);
+            const target = editor.getSelected();
+            if (target?.is("image")) {
+              target.set("src", src);
+            } else {
+              const image = { type: "image", src, attributes: { alt: "" } };
+              const parent = target?.parent();
+              const added = parent
+                ? parent.append(image, { at: target!.index() + 1 })
+                : editor.addComponents(image);
+              editor.select(added[0]);
+            }
+          } catch (err) {
+            callbacks.current.onError(String(err));
+          }
+        },
+        true,
+      );
+    });
+
     editor.Keymaps.add("zn:save", "⌘+s, ctrl+s", () => callbacks.current.onSave(), { prevent: true });
 
     editor.on("update", () => {
       setVersion((v) => v + 1);
       // Loading the note is not a change; only report real edits.
       if (editor.getDirtyCount() === 0) return;
-      const nextHtml = editor.getWrapper()?.getInnerHTML() ?? "";
+      const nextHtml = editor.getWrapper()?.getInnerHTML({ attributes: withoutAutoId }) ?? "";
       const nextVisual = editor.getCss({ avoidProtected: true, keepUnusedStyles: true }) ?? "";
       callbacks.current.onChange(nextHtml, withVisualCss(css, nextVisual));
     });
@@ -204,6 +268,16 @@ export default function VisualEditor({ html, css, blocksPanel, stylePanel, onCha
       {editor && createPortal(<Inspector editor={editor} selected={selected} version={version} />, stylePanel)}
     </div>
   );
+}
+
+/**
+ * GrapesJS gives elements an `id` (e.g. `id="iehp"`) when they are selected or restored by
+ * undo. Keep only ids the note itself has; all Visual styling uses classes (RFC-0006).
+ */
+function withoutAutoId(component: Component, attrs: Record<string, unknown>) {
+  if (!attrs.id || component.get("attributes")?.id) return attrs;
+  const { id: _auto, ...rest } = attrs;
+  return rest;
 }
 
 function label(component: Component) {

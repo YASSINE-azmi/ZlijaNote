@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import CodeEditor from "./CodeEditor";
 import VisualEditor from "./VisualEditor";
+import { notesBaseUrl, projectOfNote } from "../assets";
 import type { NoteResponse } from "../notes";
 import { timeAgo } from "../time";
 
@@ -27,14 +28,16 @@ const AUTO_SAVE_DELAY_MS = 3_000;
 
 /**
  * The Preview document. The iframe is sandboxed without scripts, and this CSP blocks every
- * network request, so a note can neither run code nor reach the internet. `<base
- * target="_blank">` sends links to a new window, which the sandbox refuses (links come in
- * milestone 8).
+ * network request except the project's own images, so a note can neither run code nor reach
+ * the internet. `<base href>` makes `../assets/x.png` load from the project (RFC-0007);
+ * `target="_blank"` sends links to a new window, which the sandbox refuses (links come in
+ * milestone 9).
  */
-function previewDocument(html: string, css: string) {
+function previewDocument(html: string, css: string, baseUrl: string) {
+  const assetsOrigin = baseUrl.split("/").slice(0, 3).join("/");
   return `<!DOCTYPE html><html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<base target="_blank"><style>${css}</style></head><body>${html}</body></html>`;
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: ${assetsOrigin}">
+<base href="${baseUrl}" target="_blank"><style>${css}</style></head><body>${html}</body></html>`;
 }
 
 export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEditorProps) {
@@ -51,6 +54,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
   const [stylePanel, setStylePanel] = useState<HTMLDivElement | null>(null);
   const [panelTab, setPanelTab] = useState<"Blocks" | "Style">("Blocks");
 
+  const projectPath = projectOfNote(notePath);
   const dirty = note !== null && (html !== saved.html || css !== saved.css);
 
   useEffect(() => {
@@ -208,10 +212,11 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
               />
             </>
           )}
-          {tab === "Preview" && note !== null && <Preview html={html} css={css} />}
+          {tab === "Preview" && note !== null && <Preview html={html} css={css} baseUrl={notesBaseUrl(projectPath)} />}
           {tab === "Visual" && note !== null && blocksPanel && stylePanel && (
             <VisualEditor
               key={notePath}
+              projectPath={projectPath}
               html={html}
               css={css}
               blocksPanel={blocksPanel}
@@ -221,6 +226,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
                 setCss(nextCss);
               }}
               onSave={() => saveRef.current()}
+              onError={setError}
             />
           )}
         </div>
@@ -261,7 +267,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
   );
 }
 
-function Preview({ html, css }: { html: string; css: string }) {
+function Preview({ html, css, baseUrl }: { html: string; css: string; baseUrl: string }) {
   const [reloads, setReloads] = useState(0);
   const loads = useRef(0);
 
@@ -270,10 +276,10 @@ function Preview({ html, css }: { html: string; css: string }) {
       key={reloads}
       title="Note preview"
       sandbox=""
-      srcDoc={previewDocument(html, css)}
+      srcDoc={previewDocument(html, css, baseUrl)}
       // A second load means the frame navigated away (e.g. a link with target="_self"):
       // put the note back. shortcut: the other page is still fetched once (scripts stay
-      // blocked by the sandbox); handle links properly in milestone 8.
+      // blocked by the sandbox); handle links properly in milestone 9.
       onLoad={() => {
         loads.current += 1;
         if (loads.current > 1) {

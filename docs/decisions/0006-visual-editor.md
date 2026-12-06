@@ -127,7 +127,6 @@ later in the zone, so it wins.
   shows HTML that passed GrapesJS's parser (no scripts or event attributes).
 - Adds `grapesjs` (~1 MB minified) and `grapesjs-parser-postcss` (BSD-3-Clause).
 - Checkboxes in the canvas are not "functional" yet: ticking one is not saved.
-- Undoing a delete may give the restored element a GrapesJS `id` attribute.
 - No confirmation before deleting a section with many children (the spec says
   "may"); Undo covers it.
 

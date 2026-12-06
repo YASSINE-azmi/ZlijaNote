@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::Path;
 
+use time::OffsetDateTime;
+
 use crate::domain::project::{Project, ProjectMetadata};
 use crate::domain::workspace::Workspace;
 use crate::error::AppError;
@@ -80,6 +82,24 @@ impl ProjectRepository {
         }
 
         create_process
+    }
+
+    /// Points the banner at `assets/<file_name>` and rewrites `project.zlija.json`.
+    pub fn set_banner(
+        project: &Project,
+        file_name: &str,
+        now: OffsetDateTime,
+    ) -> Result<Project, AppError> {
+        let mut metadata = project.metadata().clone();
+        metadata.banner_path = Some(Path::new(ASSETS_DIRECTORY).join(file_name));
+        metadata.updated_at = now;
+
+        let json = serde_json::to_string_pretty(&metadata)
+            .map_err(|_| AppError::ProjectMetadataCannotBeWritten)?;
+        fs::write(project.path().join(PROJECT_METADATA_FILE), json)
+            .map_err(|_| AppError::ProjectMetadataCannotBeWritten)?;
+
+        Self::open_project(project.path())
     }
 
     pub fn list_projects(workspace: &Workspace) -> Result<Vec<Project>, AppError> {

@@ -26,6 +26,7 @@ time = { version = "0.3.41", features = ["serde", "macros", "formatting", "parsi
 thiserror = "2.0.20"
 tauri-plugin-dialog = "2.7.2"
 html5ever = "0.38"
+percent-encoding = "2.3"
 
 [dev-dependencies]
 tempfile = "3.27.0"
