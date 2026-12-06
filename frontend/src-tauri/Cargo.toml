@@ -1,6 +1,6 @@
 [package]
 name = "zlijanote"
-version = "0.1.0"
+version = "0.1.0-alpha"
 description = "A local-first visual HTML/CSS note editor for developers"
 authors = ["Yassine Azmi"]
 license = "MIT OR Apache-2.0"
