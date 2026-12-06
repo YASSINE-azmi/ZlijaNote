@@ -6,7 +6,25 @@
 
 ZlijaNote turns every note into a real, portable `.html` file: your note is a genuine HTML document with its own `<style>` in the `<head>`, openable in any browser, never locked into a proprietary format. What you make is what you see — freedom of code with the ease of visual building.
 
-**Status:** v0.1.0-alpha in active development. Not production-ready yet. See the [roadmap](ROADMAP.md) for what's next.
+**Status:** v0.1.0-alpha — the first alpha, for early testers. Not production-ready yet. See the [changelog](CHANGELOG.md) for what's in it and the [roadmap](ROADMAP.md) for what's next.
+
+## Download
+
+ZlijaNote is published for Linux as an AppImage (tested on Arch Linux first).
+
+1. Download `ZlijaNote_<version>_amd64.AppImage` and `SHA256SUMS` from the
+   [latest release](https://github.com/YASSINE-azmi/ZlijaNote/releases).
+2. Check the file: `sha256sum -c SHA256SUMS`
+3. Make it executable and run it:
+
+   ```sh
+   chmod +x ZlijaNote_*_amd64.AppImage
+   ./ZlijaNote_*_amd64.AppImage
+   ```
+
+   If it does not start, install FUSE 2 (`sudo pacman -S fuse2` on Arch).
+
+To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Philosophy
 
