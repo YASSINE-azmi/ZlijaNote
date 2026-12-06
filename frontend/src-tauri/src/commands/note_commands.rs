@@ -31,7 +31,8 @@ pub struct OpenNoteRequest {
 #[serde(rename_all = "camelCase")]
 pub struct SaveNoteRequest {
     pub note_path: String,
-    pub content: String,
+    pub html: String,
+    pub css: String,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -53,7 +54,8 @@ pub struct NoteResponse {
 #[serde(rename_all = "camelCase")]
 pub struct OpenNoteResponse {
     pub note: NoteResponse,
-    pub content: String,
+    pub html: String,
+    pub css: String,
 }
 
 impl From<Note> for NoteResponse {
@@ -103,19 +105,21 @@ pub fn list_notes(request: ListNotesRequest) -> Result<Vec<NoteResponse>, String
 
 #[tauri::command]
 pub fn open_note(request: OpenNoteRequest) -> Result<OpenNoteResponse, String> {
-    let (note, content) = NoteService::open_note(Path::new(&request.note_path))
+    let (note, html, css) = NoteService::open_note(Path::new(&request.note_path))
         .map_err(|e| format!("Failed to open note: {}", e))?;
 
     Ok(OpenNoteResponse {
         note: note.into(),
-        content,
+        html,
+        css,
     })
 }
 
 #[tauri::command]
 pub fn save_note(request: SaveNoteRequest) -> Result<NoteResponse, String> {
     let path = Path::new(&request.note_path);
-    let note = NoteService::save_note(path, &request.content, OffsetDateTime::now_utc())
+    let now = OffsetDateTime::now_utc();
+    let note = NoteService::save_note(path, &request.html, &request.css, now)
         .map_err(|e| format!("Failed to save note: {}", e))?;
 
     Ok(note.into())
@@ -135,10 +139,10 @@ mod tests {
         let create: CreateNoteRequest = serde_json::from_str(json).unwrap();
         assert_eq!(create.project_path, "/p");
 
-        let json = r#"{"notePath": "/p/notes/t.html", "content": "<html></html>"}"#;
+        let json = r#"{"notePath": "/p/notes/t.html", "html": "<p></p>", "css": "p {}"}"#;
         let save: SaveNoteRequest = serde_json::from_str(json).unwrap();
         assert_eq!(save.note_path, "/p/notes/t.html");
-        assert_eq!(save.content, "<html></html>");
+        assert_eq!((save.html.as_str(), save.css.as_str()), ("<p></p>", "p {}"));
     }
 
     #[test]
@@ -170,8 +174,13 @@ mod tests {
             note_path: note_path.clone(),
         })
         .unwrap();
-        let content = opened.content.replace("<body>\n", "<body>\n<h1>Hi</h1>\n");
-        save_note(SaveNoteRequest { note_path, content }).unwrap();
+        assert_eq!((opened.html.as_str(), opened.css.as_str()), ("\n", "\n"));
+        save_note(SaveNoteRequest {
+            note_path,
+            html: "<h1>Hi</h1>".to_string(),
+            css: String::new(),
+        })
+        .unwrap();
 
         let json = serde_json::to_value(&opened.note).unwrap();
         assert_eq!(json["fileName"], "rust-ownership.html");

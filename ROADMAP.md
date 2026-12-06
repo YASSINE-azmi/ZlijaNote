@@ -11,9 +11,9 @@ one maintainer, and the order matters more than the calendar.
 
 | | Milestone |
 |---|---|
-| **Now** | 6 — Code modes and Preview |
-| **Next** | 7 — Visual editor |
-| **Later** | 8 → 11, ending with the v0.1.0-alpha release |
+| **Now** | 7 — Visual editor |
+| **Next** | 8 — Assets |
+| **Later** | 9 → 11, ending with the v0.1.0-alpha release |
 
 ## How progress is measured
 
@@ -75,13 +75,14 @@ Notes as real, portable `.html` files — the heart of ZlijaNote.
   good version
 - Scenarios: 4, 15, 20
 
-### 6 — Code modes and Preview
+### ✅ 6 — Code modes and Preview
 
 Write HTML and CSS by hand, safely.
 
+- RFC: [0005 — Code Modes and Preview](docs/decisions/0005-code-modes-and-preview.md)
 - Auto-save (postponed from milestone 5 so history only records finished changes)
-- HTML mode with the supported-tags whitelist: unsupported tags show a warning,
-  and the user's code is never deleted
+- HTML mode with the supported-tags whitelist: unsupported tags are refused with
+  their line number, and the user's code is never deleted
 - CSS mode: saved exactly as written; invalid CSS gets a clear error without
   losing the previous version
 - Sandboxed Preview: HTML and CSS only, no JavaScript, no access to device files

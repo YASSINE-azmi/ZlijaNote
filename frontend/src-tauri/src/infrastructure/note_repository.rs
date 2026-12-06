@@ -7,6 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use time::OffsetDateTime;
 
 use crate::domain::note::{Note, NoteMetadata};
+use crate::domain::note_content;
 use crate::domain::project::Project;
 use crate::error::AppError;
 use crate::infrastructure::note_html;
@@ -69,17 +70,20 @@ impl NoteRepository {
         Ok(notes)
     }
 
-    pub fn open_note(note_path: &Path) -> Result<(Note, String), AppError> {
+    /// Returns the note with the two parts Code mode edits: the `<body>` HTML and the CSS.
+    pub fn open_note(note_path: &Path) -> Result<(Note, String, String), AppError> {
         Self::validate_note_path(note_path)?;
         let content = fs::read_to_string(note_path)?;
         let metadata = note_html::parse_metadata(&content)?;
+        let (html, css) = note_html::split_parts(&content)?;
 
-        Ok((Note::new(metadata, note_path.to_path_buf()), content))
+        Ok((Note::new(metadata, note_path.to_path_buf()), html, css))
     }
 
     pub fn save_note(
         note_path: &Path,
-        content: &str,
+        html: &str,
+        css: &str,
         now: OffsetDateTime,
     ) -> Result<Note, AppError> {
         let project_dir = Self::validate_note_path(note_path)?;
@@ -87,16 +91,19 @@ impl NoteRepository {
         let current_id = note_html::parse_metadata(&current)?.note_id;
 
         // Validate the new text before touching anything on disk.
-        if note_html::parse_metadata(content)?.note_id != current_id {
-            return Err(AppError::NoteIdMismatch);
+        let mut problems = note_content::html_problems(html);
+        problems.extend(note_content::css_problems(css));
+        if !problems.is_empty() {
+            return Err(AppError::NoteContentIsInvalid(problems.join("\n")));
         }
+        let content = note_html::replace_parts(&current, html, css)?;
 
         let history_dir = project_dir
             .join(HISTORY_DIRECTORY)
             .join(current_id.to_string());
         keep_history_copy(&history_dir, &current, now)?;
 
-        let new_content = note_html::set_updated(content, now)?;
+        let new_content = note_html::set_updated(&content, now)?;
         let mut temp_name = note_path.as_os_str().to_owned();
         temp_name.push(".tmp");
         let temp_path = PathBuf::from(temp_name);
@@ -223,7 +230,7 @@ mod tests {
 
         assert_eq!(first.path().file_name().unwrap(), "rust-ownership.html");
         assert_eq!(second.path().file_name().unwrap(), "rust-ownership-2.html");
-        let (opened, _) = NoteRepository::open_note(first.path()).unwrap();
+        let (opened, _, _) = NoteRepository::open_note(first.path()).unwrap();
         assert_eq!(opened.metadata(), first.metadata());
     }
 
@@ -232,8 +239,7 @@ mod tests {
         let (_temp, project) = project();
         let older = create(&project, "Older");
         let newer = create(&project, "Newer");
-        let (_, content) = NoteRepository::open_note(newer.path()).unwrap();
-        NoteRepository::save_note(newer.path(), &content, T0 + Duration::hours(1)).unwrap();
+        NoteRepository::save_note(newer.path(), "\n", "\n", T0 + Duration::hours(1)).unwrap();
 
         let notes_dir = project.path().join(NOTES_DIRECTORY);
         fs::write(notes_dir.join("plain.html"), "<html><body>hi</body></html>").unwrap();
@@ -253,14 +259,17 @@ mod tests {
     fn test_save_keeps_history_copy_and_only_changes_updated() {
         let (_temp, project) = project();
         let note = create(&project, "Note");
-        let (_, original) = NoteRepository::open_note(note.path()).unwrap();
-        let edited = original.replace("<body>\n", "<body>\n<p>  hello </p>\n");
+        let original = fs::read_to_string(note.path()).unwrap();
+        let (html, css) = ("\n<p>  hello </p>\n", "p { color: red }");
         let later = T0 + Duration::minutes(5);
 
-        let saved = NoteRepository::save_note(note.path(), &edited, later).unwrap();
+        let saved = NoteRepository::save_note(note.path(), html, css, later).unwrap();
 
         assert_eq!(saved.metadata().updated_at, later);
         let on_disk = fs::read_to_string(note.path()).unwrap();
+        let edited = original
+            .replace("<body>\n</body>", &format!("<body>{html}</body>"))
+            .replace("<style>\n</style>", &format!("<style>{css}</style>"));
         let expected = edited.replace(
             r#""zlijanote:updated" content="2026-12-05T10:00:00Z""#,
             r#""zlijanote:updated" content="2026-12-05T10:05:00Z""#,
@@ -273,32 +282,31 @@ mod tests {
     fn test_history_keeps_only_the_last_versions() {
         let (_temp, project) = project();
         let note = create(&project, "Note");
-        let (_, content) = NoteRepository::open_note(note.path()).unwrap();
-
         for i in 1..=HISTORY_LIMIT as i64 + 2 {
-            NoteRepository::save_note(note.path(), &content, T0 + Duration::seconds(i)).unwrap();
+            let at = T0 + Duration::seconds(i);
+            NoteRepository::save_note(note.path(), "\n", "\n", at).unwrap();
         }
 
         assert_eq!(history_count(&project, &note), HISTORY_LIMIT);
     }
 
     #[test]
-    fn test_save_refuses_broken_metadata_or_other_note_id() {
+    fn test_save_refuses_invalid_html_or_css_and_keeps_the_file() {
         let (_temp, project) = project();
         let note = create(&project, "Note");
-        let other = create(&project, "Other");
-        let (_, before) = NoteRepository::open_note(note.path()).unwrap();
-        let (_, other_content) = NoteRepository::open_note(other.path()).unwrap();
+        let before = fs::read_to_string(note.path()).unwrap();
 
-        let broken = before.replace("zlijanote:id", "zlijanote:oops");
-        assert!(matches!(
-            NoteRepository::save_note(note.path(), &broken, T0),
-            Err(AppError::NoteMetadataIsInvalid)
-        ));
-        assert!(matches!(
-            NoteRepository::save_note(note.path(), &other_content, T0),
-            Err(AppError::NoteIdMismatch)
-        ));
+        let result = NoteRepository::save_note(note.path(), "<script></script>", "a {", T0);
+
+        let Err(AppError::NoteContentIsInvalid(message)) = result else {
+            panic!("expected invalid content, got {result:?}");
+        };
+        assert_eq!(
+            message,
+            "HTML line 1: <script> is not allowed\n\
+             HTML line 1: </script> is not allowed\n\
+             CSS line 1: \"{\" is never closed"
+        );
 
         assert_eq!(fs::read_to_string(note.path()).unwrap(), before);
         assert_eq!(history_count(&project, &note), 0);
@@ -308,7 +316,7 @@ mod tests {
     fn test_paths_outside_a_project_notes_folder_are_rejected() {
         let (temp, project) = project();
         let note = create(&project, "Note");
-        let (_, content) = NoteRepository::open_note(note.path()).unwrap();
+        let content = fs::read_to_string(note.path()).unwrap();
 
         let outside = temp.path().join("outside.html");
         fs::write(&outside, &content).unwrap();
@@ -319,7 +327,7 @@ mod tests {
             Err(AppError::NotePathIsInvalid)
         ));
         assert!(matches!(
-            NoteRepository::save_note(&project_file, &content, T0),
+            NoteRepository::save_note(&project_file, "", "", T0),
             Err(AppError::NotePathIsInvalid)
         ));
         assert!(matches!(

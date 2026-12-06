@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import CodeEditor from "./CodeEditor";
 import type { NoteResponse } from "../notes";
 import { timeAgo } from "../time";
 
@@ -11,25 +12,46 @@ interface NoteEditorProps {
 
 interface OpenNoteResponse {
   note: NoteResponse;
-  content: string;
+  html: string;
+  css: string;
 }
 
-const TABS = [
-  { label: "Code", enabled: true, hint: "" },
-  { label: "Preview", enabled: false, hint: "Preview comes in milestone 6" },
-  { label: "Visual", enabled: false, hint: "The visual editor comes in milestone 7" },
+type Tab = "Code" | "Preview" | "Visual";
+type Language = "html" | "css";
+
+const TABS: { label: Tab; hint: string }[] = [
+  { label: "Code", hint: "" },
+  { label: "Preview", hint: "" },
+  { label: "Visual", hint: "The visual editor comes in milestone 7" },
 ];
+
+/** Save this long after the last keystroke (RFC-0005). */
+const AUTO_SAVE_DELAY_MS = 3_000;
+
+/**
+ * The Preview document. The iframe is sandboxed without scripts, and this CSP blocks every
+ * network request, so a note can neither run code nor reach the internet. `<base
+ * target="_blank">` sends links to a new window, which the sandbox refuses (links come in
+ * milestone 8).
+ */
+function previewDocument(html: string, css: string) {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<base target="_blank"><style>${css}</style></head><body>${html}</body></html>`;
+}
 
 export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEditorProps) {
   const [note, setNote] = useState<NoteResponse | null>(null);
-  const [content, setContent] = useState("");
-  const [savedContent, setSavedContent] = useState("");
+  const [html, setHtml] = useState("");
+  const [css, setCss] = useState("");
+  const [saved, setSaved] = useState({ html: "", css: "" });
+  const [tab, setTab] = useState<Tab>("Code");
+  const [language, setLanguage] = useState<Language>("html");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
-  const gutterRef = useRef<HTMLDivElement>(null);
 
-  const dirty = note !== null && content !== savedContent;
+  const dirty = note !== null && (html !== saved.html || css !== saved.css);
 
   useEffect(() => {
     setNote(null);
@@ -37,8 +59,9 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
     invoke<OpenNoteResponse>("open_note", { request: { notePath } })
       .then((opened) => {
         setNote(opened.note);
-        setContent(opened.content);
-        setSavedContent(opened.content);
+        setHtml(opened.html);
+        setCss(opened.css);
+        setSaved({ html: opened.html, css: opened.css });
       })
       .catch((err) => setError(String(err)));
   }, [notePath]);
@@ -53,17 +76,16 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
 
   const save = async () => {
     if (!dirty || busy) return;
+    const sent = { html, css };
     setBusy(true);
     setError(null);
     try {
-      await invoke<NoteResponse>("save_note", { request: { notePath, content } });
-      // Re-read the file so the editor shows exactly what is on disk (new updated date).
-      const reopened = await invoke<OpenNoteResponse>("open_note", { request: { notePath } });
-      setNote(reopened.note);
-      setContent(reopened.content);
-      setSavedContent(reopened.content);
-      onSaved(reopened.note);
+      const savedNote = await invoke<NoteResponse>("save_note", { request: { notePath, ...sent } });
+      setNote(savedNote);
+      setSaved(sent);
+      onSaved(savedNote);
     } catch (err) {
+      // Invalid HTML/CSS: the file on disk is untouched and the text stays in the editor.
       setError(String(err));
     } finally {
       setBusy(false);
@@ -72,6 +94,14 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
 
   const saveRef = useRef(save);
   saveRef.current = save;
+
+  // Auto-save once typing stops. A failed save is not retried until the text changes again.
+  useEffect(() => {
+    if (!dirty || busy) return;
+    const id = window.setTimeout(() => saveRef.current(), AUTO_SAVE_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [html, css, dirty, busy]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
@@ -83,7 +113,11 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const lineCount = content.split("\n").length;
+  const switchTo = (next: { tab?: Tab; language?: Language }) => {
+    save();
+    if (next.tab) setTab(next.tab);
+    if (next.language) setLanguage(next.language);
+  };
 
   return (
     <main className="flex h-screen min-w-0 flex-1 flex-col font-mono text-ink">
@@ -95,26 +129,31 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
               ? "Opening…"
               : busy
                 ? "Saving…"
-                : dirty
-                  ? "Unsaved changes"
-                  : `Saved · ${timeAgo(note.updatedAt)}`}
+                : dirty && error
+                  ? "Not saved · fix the problems below"
+                  : dirty
+                    ? "Unsaved changes"
+                    : `Saved · ${timeAgo(note.updatedAt)}`}
           </p>
         </div>
 
         <div role="tablist" aria-label="Editor mode" className="flex h-[50px] shrink-0 items-center rounded-full bg-neutral">
-          {TABS.map((tab) => (
+          {TABS.map(({ label, hint }) => (
             <button
-              key={tab.label}
+              key={label}
               type="button"
               role="tab"
-              aria-selected={tab.label === "Code"}
-              disabled={!tab.enabled}
-              title={tab.hint || undefined}
+              aria-selected={tab === label}
+              disabled={label === "Visual"}
+              title={hint || undefined}
+              onClick={() => switchTo({ tab: label })}
               className={`h-full rounded-full px-5 text-[20px] font-bold tracking-[-0.8px] ${
-                tab.label === "Code" ? "bg-primary text-on-primary" : "cursor-not-allowed opacity-50"
+                tab === label
+                  ? "bg-primary text-on-primary"
+                  : "cursor-pointer enabled:hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
               }`}
             >
-              {tab.label}
+              {label}
             </button>
           ))}
         </div>
@@ -135,34 +174,68 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
       </header>
 
       {error && (
-        <p role="alert" className="mx-[10px] mb-2 rounded-lg bg-red-100 px-4 py-2 text-sm text-red-800">
+        <p
+          role="alert"
+          className="mx-[10px] mb-2 max-h-32 overflow-y-auto whitespace-pre-line rounded-lg bg-red-100 px-4 py-2 text-sm text-red-800"
+        >
           {error}
         </p>
       )}
 
-      <div className="mb-[24px] ml-[10px] mr-[10px] flex min-h-0 flex-1 overflow-hidden rounded-[12px] bg-field">
-        <div
-          ref={gutterRef}
-          aria-hidden="true"
-          className="shrink-0 overflow-hidden py-[10px] pl-[14px] pr-3 text-right text-[14px] font-bold leading-[18px] tracking-[-0.56px] text-muted select-none"
-        >
-          {Array.from({ length: lineCount }, (_, i) => (
-            <div key={i}>{i + 1}</div>
-          ))}
-        </div>
-        <textarea
-          aria-label="Note HTML source"
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
-          onScroll={(event) => {
-            if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop;
-          }}
-          disabled={note === null}
-          spellCheck={false}
-          wrap="off"
-          className="min-w-0 flex-1 resize-none bg-transparent py-[10px] pr-4 text-[14px] leading-[18px] text-ink outline-none"
-        />
+      <div className="mb-[24px] ml-[10px] mr-[10px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-field">
+        {tab === "Code" && note !== null && (
+          <>
+            <div role="tablist" aria-label="Code language" className="flex shrink-0 gap-1 px-[10px] pt-[8px]">
+              {(["html", "css"] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  role="tab"
+                  aria-selected={language === lang}
+                  onClick={() => switchTo({ language: lang })}
+                  className={`h-6 cursor-pointer rounded-lg px-3 text-[12px] font-bold ${
+                    language === lang ? "bg-primary text-on-primary" : "bg-neutral hover:bg-hover"
+                  }`}
+                >
+                  {lang.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <CodeEditor
+              key={`${notePath}:${language}`}
+              language={language}
+              initialValue={language === "html" ? html : css}
+              onChange={language === "html" ? setHtml : setCss}
+            />
+          </>
+        )}
+        {tab === "Preview" && note !== null && <Preview html={html} css={css} />}
       </div>
     </main>
+  );
+}
+
+function Preview({ html, css }: { html: string; css: string }) {
+  const [reloads, setReloads] = useState(0);
+  const loads = useRef(0);
+
+  return (
+    <iframe
+      key={reloads}
+      title="Note preview"
+      sandbox=""
+      srcDoc={previewDocument(html, css)}
+      // A second load means the frame navigated away (e.g. a link with target="_self"):
+      // put the note back. shortcut: the other page is still fetched once (scripts stay
+      // blocked by the sandbox); handle links properly in milestone 8.
+      onLoad={() => {
+        loads.current += 1;
+        if (loads.current > 1) {
+          loads.current = 0;
+          setReloads((n) => n + 1);
+        }
+      }}
+      className="h-full w-full flex-1 bg-white"
+    />
   );
 }
