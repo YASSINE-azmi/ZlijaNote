@@ -172,13 +172,25 @@ pub struct NotePartsResponse {
     pub css: String,
 }
 
-/// Moves the note to the Trash; returns the Project (its pins may have changed).
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct TrashedNoteResponse {
+    /// The Project after the move (its pins may have changed).
+    pub project: ProjectResponse,
+    /// The note's path in `trash/`, for "Undo".
+    pub trash_path: String,
+}
+
+/// Moves the note to the Trash.
 #[tauri::command]
-pub fn trash_note(request: OpenNoteRequest) -> Result<ProjectResponse, String> {
+pub fn trash_note(request: OpenNoteRequest) -> Result<TrashedNoteResponse, String> {
     let now = OffsetDateTime::now_utc();
-    let project = NoteService::trash_note(Path::new(&request.note_path), now)
+    let (project, note) = NoteService::trash_note(Path::new(&request.note_path), now)
         .map_err(|e| format!("Failed to move note to Trash: {}", e))?;
-    Ok(project.into())
+    Ok(TrashedNoteResponse {
+        project: project.into(),
+        trash_path: note.path().to_string_lossy().into_owned(),
+    })
 }
 
 #[tauri::command]

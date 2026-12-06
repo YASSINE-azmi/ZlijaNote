@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { confirm, notify } from "./feedback";
+import type { NoteResponse, TrashedNote } from "./notes";
 import WelcomeScreen from "./components/WelcomeScreen";
 import ProjectList, { type ProjectResponse } from "./components/ProjectList";
 import SettingsScreen from "./components/SettingsScreen";
@@ -27,14 +28,51 @@ export default function App() {
   /** Every navigation away from the open note goes through here so edits are never dropped silently. */
   async function confirmLeaveNote(): Promise<boolean> {
     if (!noteDirty) return true;
-    const leave = await ask("This note has unsaved changes. Leave without saving?", {
+    const leave = await confirm({
       title: "Unsaved changes",
-      kind: "warning",
-      okLabel: "Leave without saving",
+      message: "This note has unsaved changes. Leave without saving?",
+      confirmLabel: "Leave without saving",
       cancelLabel: "Keep editing",
+      danger: true,
     });
     if (leave) setNoteDirty(false);
     return leave;
+  }
+
+  // Bumped when the open note's title, description, or tags change from the sidebar.
+  const [metaVersion, setMetaVersion] = useState(0);
+
+  /** After a note moved to the Trash (from the editor or a card menu): close it, offer Undo. */
+  function handleTrashed(trashed: TrashedNote, wasOpen = true) {
+    setProject(trashed.project);
+    if (wasOpen) {
+      handleDirtyChange(false);
+      setNotePath(null);
+    }
+    setNotesVersion((v) => v + 1);
+    notify("Moved to Trash", {
+      action: {
+        label: "Undo",
+        onClick: () =>
+          invoke<NoteResponse>("restore_note", { request: { notePath: trashed.trashPath } })
+            .then((restored) => {
+              if (wasOpen) setNotePath(restored.path);
+              setNotesVersion((v) => v + 1);
+            })
+            .catch((err) => notify(String(err), { kind: "error" })),
+      },
+    });
+  }
+
+  /** "Move to Trash" from a card menu; an open note with unsaved changes asks first. */
+  async function trashNote(path: string) {
+    const isOpen = path === notePath;
+    if (isOpen && !(await confirmLeaveNote())) return;
+    try {
+      handleTrashed(await invoke<TrashedNote>("trash_note", { request: { notePath: path } }), isOpen);
+    } catch (err) {
+      notify(String(err), { kind: "error" });
+    }
   }
 
   async function openSettings() {
@@ -124,6 +162,10 @@ export default function App() {
           refreshKey={notesVersion}
           onOpenSettings={openSettings}
           onProjectChange={setProject}
+          onTrashNote={trashNote}
+          onNoteDetailsChanged={(note) => {
+            if (note.path === notePath) setMetaVersion((v) => v + 1);
+          }}
           onOpenNote={async (path) => {
             if (path !== notePath && (await confirmLeaveNote())) setNotePath(path);
           }}
@@ -145,12 +187,8 @@ export default function App() {
               onOpenNote={async (path) => {
                 if (path !== notePath && (await confirmLeaveNote())) setNotePath(path);
               }}
-              onTrashed={(updated) => {
-                handleDirtyChange(false);
-                setProject(updated);
-                setNotePath(null);
-                setNotesVersion((v) => v + 1);
-              }}
+              onTrashed={handleTrashed}
+              metaVersion={metaVersion}
             />
           ) : (
             <p className="m-auto font-mono text-muted">Open a note or create a new one.</p>

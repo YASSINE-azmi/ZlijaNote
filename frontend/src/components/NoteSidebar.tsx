@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { message, save } from "@tauri-apps/plugin-dialog";
+import { notify } from "../feedback";
+import { backupProject } from "../backup";
 import Banner from "./Banner";
 import CreateNoteModal from "./CreateNote";
 import TrashDialog from "./TrashDialog";
+import ContextMenu, { type MenuItem } from "./ContextMenu";
 import type { ProjectResponse } from "./ProjectList";
 import type { NoteResponse } from "../notes";
 import { timeAgo } from "../time";
@@ -18,6 +20,10 @@ interface NoteSidebarProps {
   onOpenSettings: () => void;
   /** The project changed on disk (e.g. a note was pinned). */
   onProjectChange: (project: ProjectResponse) => void;
+  /** Move a note to the Trash; the app asks first if it is open with unsaved changes. */
+  onTrashNote: (notePath: string) => void;
+  /** A note's title, description, or tags changed from the sidebar. */
+  onNoteDetailsChanged: (note: NoteResponse) => void;
 }
 
 export default function NoteSidebar({
@@ -28,6 +34,8 @@ export default function NoteSidebar({
   onBack,
   onOpenSettings,
   onProjectChange,
+  onTrashNote,
+  onNoteDetailsChanged,
 }: NoteSidebarProps) {
   const [notes, setNotes] = useState<NoteResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -43,29 +51,12 @@ export default function NoteSidebar({
     localStorage.setItem("zn.projectHeader", open ? "open" : "closed");
   };
   const [isTrashOpen, setIsTrashOpen] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const [detailsNote, setDetailsNote] = useState<NoteResponse | null>(null);
   const [backingUp, setBackingUp] = useState(false);
 
-  // "Backup Project" (RFC-0009): the whole project folder as one ZIP, where the user chooses.
-  const backup = async () => {
-    const date = new Date().toISOString().slice(0, 10);
-    const destinationPath = await save({
-      title: "Backup Project",
-      defaultPath: `${project.name}-backup-${date}.zip`,
-      filters: [{ name: "ZIP archive", extensions: ["zip"] }],
-    });
-    if (!destinationPath) return;
-    setBackingUp(true);
-    try {
-      const result = await invoke<{ path: string; files: number }>("backup_project", {
-        request: { projectPath: project.path, destinationPath },
-      });
-      await message(`Backup saved (${result.files} files):\n${result.path}`, { title: "Backup Project" });
-    } catch (err) {
-      await message(String(err), { title: "Backup Project", kind: "error" });
-    } finally {
-      setBackingUp(false);
-    }
-  };
+  const backup = () => backupProject(project, setBackingUp);
 
   const loadNotes = useCallback(() => {
     invoke<NoteResponse[]>("list_notes", {
@@ -101,17 +92,42 @@ export default function NoteSidebar({
   const others = shown.filter((note) => !pinnedIds.includes(note.id));
 
   const togglePin = (note: NoteResponse) => {
+    const pinned = !pinnedIds.includes(note.id);
     invoke<ProjectResponse>("set_note_pinned", {
-      request: { projectPath: project.path, noteId: note.id, pinned: !pinnedIds.includes(note.id) },
+      request: { projectPath: project.path, noteId: note.id, pinned },
     })
-      .then(onProjectChange)
+      .then((updated) => {
+        onProjectChange(updated);
+        notify(pinned ? `Pinned "${note.title}"` : `Unpinned "${note.title}"`);
+      })
       .catch((err) => setError(String(err)));
+  };
+
+  const openMenu = (note: NoteResponse, x: number, y: number) => {
+    const isPinned = pinnedIds.includes(note.id);
+    setMenu({
+      x,
+      y,
+      items: [
+        { label: "Open", onSelect: () => onOpenNote(note.path) },
+        { label: "Details…", onSelect: () => setDetailsNote(note) },
+        { label: isPinned ? "Unpin" : "Pin to the top", onSelect: () => togglePin(note) },
+        { label: "Move to Trash", onSelect: () => onTrashNote(note.path), danger: true },
+      ],
+    });
   };
 
   const card = (note: NoteResponse) => {
     const isPinned = pinnedIds.includes(note.id);
     return (
-      <li key={note.id} className="relative">
+      <li
+        key={note.id}
+        className="group relative"
+        onContextMenu={(event) => {
+          event.preventDefault();
+          openMenu(note, event.clientX, event.clientY);
+        }}
+      >
         <button
           type="button"
           onClick={() => onOpenNote(note.path)}
@@ -138,7 +154,10 @@ export default function NoteSidebar({
         </button>
         <button
           type="button"
-          onClick={() => togglePin(note)}
+          onClick={(event) => {
+            event.currentTarget.blur();
+            togglePin(note);
+          }}
           aria-pressed={isPinned}
           aria-label={isPinned ? `Unpin ${note.title}` : `Pin ${note.title}`}
           title={isPinned ? "Unpin" : "Pin to the top"}
@@ -148,6 +167,23 @@ export default function NoteSidebar({
         >
           <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
             <path d="M12 17v5M9 3h6l-1 6 3 4H7l3-4z" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          aria-label={`More actions for ${note.title}`}
+          aria-haspopup="menu"
+          title="More actions"
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            openMenu(note, rect.left, rect.bottom + 4);
+          }}
+          className="absolute right-1 top-7 flex h-6 w-6 cursor-pointer items-center justify-center rounded text-muted opacity-0 transition-opacity hover:bg-hover focus-visible:opacity-100 group-hover:opacity-100"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor">
+            <circle cx="5" cy="12" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="19" cy="12" r="1.8" />
           </svg>
         </button>
       </li>
@@ -309,6 +345,22 @@ export default function NoteSidebar({
           onChanged={() => {
             loadNotes();
             loadTrashCount();
+          }}
+        />
+      )}
+
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={closeMenu} />}
+
+      {detailsNote && (
+        <CreateNoteModal
+          projectName={project.name}
+          projectPath={project.path}
+          existing={detailsNote}
+          onClose={() => setDetailsNote(null)}
+          onNoteCreated={(updated) => {
+            setDetailsNote(null);
+            loadNotes();
+            onNoteDetailsChanged(updated);
           }}
         />
       )}

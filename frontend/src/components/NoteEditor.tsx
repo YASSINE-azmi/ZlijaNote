@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ask, message } from "@tauri-apps/plugin-dialog";
+import { confirm, notify } from "../feedback";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import CodeEditor from "./CodeEditor";
 import CreateNoteModal from "./CreateNote";
 import HistoryDialog from "./HistoryDialog";
 import Preview from "./Preview";
-import type { ProjectResponse } from "./ProjectList";
 import VisualEditor from "./VisualEditor";
 import { notesBaseUrl, projectOfNote } from "../assets";
 import { resolveLink } from "../links";
 import { onTablistKeyDown } from "../tabs";
-import type { NoteResponse } from "../notes";
+import type { NoteResponse, TrashedNote } from "../notes";
 import { timeAgo } from "../time";
 
 interface NoteEditorProps {
@@ -21,7 +20,9 @@ interface NoteEditorProps {
   /** Open another note of this project (the app asks first if there are unsaved changes). */
   onOpenNote: (notePath: string) => void;
   /** The note moved to the Trash; the Project's pins may have changed. */
-  onTrashed: (project: ProjectResponse) => void;
+  onTrashed: (trashed: TrashedNote) => void;
+  /** Changes when this note's details were edited elsewhere (the sidebar menu). */
+  metaVersion?: number;
 }
 
 interface OpenNoteResponse {
@@ -38,7 +39,14 @@ const TABS: Tab[] = ["Code", "Preview", "Visual"];
 /** Save this long after the last keystroke (RFC-0005). */
 const AUTO_SAVE_DELAY_MS = 3_000;
 
-export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNote, onTrashed }: NoteEditorProps) {
+export default function NoteEditor({
+  notePath,
+  onDirtyChange,
+  onSaved,
+  onOpenNote,
+  onTrashed,
+  metaVersion = 0,
+}: NoteEditorProps) {
   const [note, setNote] = useState<NoteResponse | null>(null);
   const [html, setHtml] = useState("");
   const [css, setCss] = useState("");
@@ -79,6 +87,14 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
   }, [notePath, reloadKey]);
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+
+  // Details edited from the sidebar: refresh the header only; the text being edited stays.
+  useEffect(() => {
+    if (metaVersion === 0) return;
+    invoke<OpenNoteResponse>("open_note", { request: { notePath } })
+      .then((opened) => setNote(opened.note))
+      .catch(() => {});
+  }, [metaVersion, notePath]);
 
   // Re-render every 30 s so "Saved · 2 minutes ago" stays current.
   useEffect(() => {
@@ -129,16 +145,16 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
     const target = resolveLink(href, notesBaseUrl(projectPath), projectPath);
     if (target.kind === "note") onOpenNote(target.notePath);
     else if (target.kind === "web") {
-      const ok = await ask(`Open this link in your browser?\n\n${target.url}`, {
+      const ok = await confirm({
         title: "Open link",
-        kind: "warning",
-        okLabel: "Open",
-        cancelLabel: "Cancel",
+        message: `Open this link in your browser?\n\n${target.url}`,
+        confirmLabel: "Open in browser",
       });
       if (ok) await openUrl(target.url).catch((err) => setError(String(err)));
     } else if (target.kind === "unsupported") {
-      const text = `Only links to other notes (./note.html) and web pages can be opened.\n\n${target.href}`;
-      await message(text, { title: "Link not opened" });
+      notify(`Link not opened: only links to other notes (./note.html) and web pages open.\n${target.href}`, {
+        kind: "error",
+      });
     }
   };
 
@@ -225,6 +241,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
             <button
               type="button"
               onClick={save}
+              title="Save now (Ctrl+S) · notes also save by themselves"
               disabled={!dirty || busy}
               className="h-[1.875rem] shrink-0 cursor-pointer rounded-lg bg-primary px-4 text-[1rem] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -351,8 +368,9 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
           }}
           onTrash={async () => {
             const lose = "This note has unsaved changes. Move it to the Trash without them?";
-            if (dirty && !(await ask(lose, { title: "Move to Trash", kind: "warning" }))) return;
-            onTrashed(await invoke<ProjectResponse>("trash_note", { request: { notePath } }));
+            if (dirty && !(await confirm({ title: "Move to Trash", message: lose, confirmLabel: "Move to Trash", danger: true })))
+              return;
+            onTrashed(await invoke<TrashedNote>("trash_note", { request: { notePath } }));
           }}
         />
       )}

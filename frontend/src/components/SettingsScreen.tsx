@@ -1,4 +1,5 @@
 import type { Theme } from "../theme";
+import { ShortcutsTable } from "../shortcuts";
 
 interface SettingsScreenProps {
   theme: Theme;
@@ -96,6 +97,13 @@ export default function SettingsScreen({
               </label>
             ))}
           </fieldset>
+
+          <section className="mt-10 max-w-[36rem]" aria-labelledby="shortcuts-heading">
+            <h2 id="shortcuts-heading" className="mb-3 text-[1.25rem] font-medium">
+              Keyboard shortcuts <span className="text-[0.875rem] text-muted">· Ctrl+/ shows them anywhere</span>
+            </h2>
+            <ShortcutsTable />
+          </section>
         </main>
       </div>
     </div>
