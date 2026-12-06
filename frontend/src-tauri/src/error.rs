@@ -78,6 +78,10 @@ pub enum AppError {
     #[error("This version is not in the note's history")]
     NoteVersionNotFound,
 
+    // Backup Errors
+    #[error("Choose a .zip file outside the project folder")]
+    BackupPathIsInvalid,
+
     // Asset Errors
     #[error("Only images can be added (png, jpg, jpeg, gif, webp, svg)")]
     AssetTypeNotSupported,

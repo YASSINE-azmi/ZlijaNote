@@ -31,6 +31,7 @@ pub fn run() {
             commands::project_commands::list_projects,
             commands::project_commands::open_project,
             commands::project_commands::set_note_pinned,
+            commands::project_commands::backup_project,
             commands::note_commands::create_note,
             commands::note_commands::list_notes,
             commands::note_commands::open_note,
