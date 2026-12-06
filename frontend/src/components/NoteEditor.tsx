@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import CodeEditor from "./CodeEditor";
 import CreateNoteModal from "./CreateNote";
+import HistoryDialog from "./HistoryDialog";
+import Preview from "./Preview";
+import type { ProjectResponse } from "./ProjectList";
 import VisualEditor from "./VisualEditor";
 import { notesBaseUrl, projectOfNote } from "../assets";
 import { resolveLink } from "../links";
@@ -16,6 +19,8 @@ interface NoteEditorProps {
   onSaved: (note: NoteResponse) => void;
   /** Open another note of this project (the app asks first if there are unsaved changes). */
   onOpenNote: (notePath: string) => void;
+  /** The note moved to the Trash; the Project's pins may have changed. */
+  onTrashed: (project: ProjectResponse) => void;
 }
 
 interface OpenNoteResponse {
@@ -32,30 +37,7 @@ const TABS: Tab[] = ["Code", "Preview", "Visual"];
 /** Save this long after the last keystroke (RFC-0005). */
 const AUTO_SAVE_DELAY_MS = 3_000;
 
-/**
- * The Preview document (RFC-0005, RFC-0007, RFC-0008):
- * - the iframe is sandboxed with scripts but without same-origin, popups, forms, or top
- *   navigation, so it cannot reach the app;
- * - the CSP lets only our nonce-tagged script run (never a `<script>` in the note) and loads
- *   nothing from the network except the project's own images;
- * - `<base href>` makes `../assets/x.png` and `./other-note.html` resolve inside the project;
- * - our script turns every link click into a message to the app, which decides what to open.
- */
-function previewDocument(html: string, css: string, baseUrl: string, nonce: string) {
-  const assetsOrigin = baseUrl.split("/").slice(0, 3).join("/");
-  return `<!DOCTYPE html><html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: ${assetsOrigin}; script-src 'nonce-${nonce}'">
-<base href="${baseUrl}" target="_blank">
-<script nonce="${nonce}">document.addEventListener("click", function (e) {
-  var a = e.target.closest && e.target.closest("a[href]");
-  if (!a) return;
-  e.preventDefault();
-  parent.postMessage({ zlijanoteLink: a.getAttribute("href") }, "*");
-}, true);</script>
-<style>${css}</style></head><body>${html}</body></html>`;
-}
-
-export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNote }: NoteEditorProps) {
+export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNote, onTrashed }: NoteEditorProps) {
   const [note, setNote] = useState<NoteResponse | null>(null);
   const [html, setHtml] = useState("");
   const [css, setCss] = useState("");
@@ -64,6 +46,12 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
   const [language, setLanguage] = useState<Language>("html");
   const [error, setError] = useState<string | null>(null);
   const [editingDetails, setEditingDetails] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  // Bumped after a version is restored: re-reads the file.
+  const [reloadKey, setReloadKey] = useState(0);
+  // Bumped each time the file has been read; the editors remount on it, so they start from
+  // the text just read (they only take their text when they mount).
+  const [loadCount, setLoadCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
   const [blocksPanel, setBlocksPanel] = useState<HTMLDivElement | null>(null);
@@ -82,9 +70,10 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
         setHtml(opened.html);
         setCss(opened.css);
         setSaved({ html: opened.html, css: opened.css });
+        setLoadCount((n) => n + 1);
       })
       .catch((err) => setError(String(err)));
-  }, [notePath]);
+  }, [notePath, reloadKey]);
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
@@ -172,6 +161,15 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
                   Details
                 </button>
               )}
+              {note && (
+                <button
+                  type="button"
+                  onClick={() => setShowHistory(true)}
+                  className="h-[24px] shrink-0 cursor-pointer rounded-lg bg-neutral px-2 text-[12px] font-bold transition-colors hover:bg-hover"
+                >
+                  History
+                </button>
+              )}
             </div>
             <p className="text-[14px]" aria-live="polite">
               {note === null
@@ -249,7 +247,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
                 ))}
               </div>
               <CodeEditor
-                key={`${notePath}:${language}`}
+                key={`${notePath}:${language}:${loadCount}`}
                 language={language}
                 initialValue={language === "html" ? html : css}
                 onChange={language === "html" ? setHtml : setCss}
@@ -259,7 +257,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
           {tab === "Preview" && note !== null && <Preview html={html} css={css} baseUrl={notesBaseUrl(projectPath)} onLink={openLink} />}
           {tab === "Visual" && note !== null && blocksPanel && stylePanel && (
             <VisualEditor
-              key={notePath}
+              key={`${notePath}:${loadCount}`}
               projectPath={projectPath}
               html={html}
               css={css}
@@ -318,58 +316,26 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNot
             setNote(updated);
             onSaved(updated);
           }}
+          onTrash={async () => {
+            const lose = "This note has unsaved changes. Move it to the Trash without them?";
+            if (dirty && !(await ask(lose, { title: "Move to Trash", kind: "warning" }))) return;
+            onTrashed(await invoke<ProjectResponse>("trash_note", { request: { notePath } }));
+          }}
+        />
+      )}
+      {showHistory && note && (
+        <HistoryDialog
+          notePath={notePath}
+          baseUrl={notesBaseUrl(projectPath)}
+          dirty={dirty}
+          onClose={() => setShowHistory(false)}
+          onRestored={(restored) => {
+            setShowHistory(false);
+            setReloadKey((k) => k + 1);
+            onSaved(restored);
+          }}
         />
       )}
     </div>
-  );
-}
-
-function Preview({
-  html,
-  css,
-  baseUrl,
-  onLink,
-}: {
-  html: string;
-  css: string;
-  baseUrl: string;
-  onLink: (href: string) => void;
-}) {
-  const [reloads, setReloads] = useState(0);
-  const loads = useRef(0);
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  const onLinkRef = useRef(onLink);
-  onLinkRef.current = onLink;
-  // A fresh nonce per document, so the note cannot guess it to run its own script.
-  const nonce = useMemo(() => crypto.randomUUID(), [html, css, baseUrl, reloads]);
-
-  useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      // Only messages from this frame, and only the shape our script sends.
-      if (event.source !== frameRef.current?.contentWindow) return;
-      const href = (event.data as { zlijanoteLink?: unknown } | null)?.zlijanoteLink;
-      if (typeof href === "string") onLinkRef.current(href);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
-
-  return (
-    <iframe
-      ref={frameRef}
-      key={reloads}
-      title="Note preview"
-      sandbox="allow-scripts"
-      srcDoc={previewDocument(html, css, baseUrl, nonce)}
-      // A second load means the frame navigated away anyway: put the note back.
-      onLoad={() => {
-        loads.current += 1;
-        if (loads.current > 1) {
-          loads.current = 0;
-          setReloads((n) => n + 1);
-        }
-      }}
-      className="h-full w-full flex-1 bg-white"
-    />
   );
 }

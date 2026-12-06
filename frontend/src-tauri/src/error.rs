@@ -75,6 +75,9 @@ pub enum AppError {
     #[error("{0}")]
     NoteContentIsInvalid(String),
 
+    #[error("This version is not in the note's history")]
+    NoteVersionNotFound,
+
     // Asset Errors
     #[error("Only images can be added (png, jpg, jpeg, gif, webp, svg)")]
     AssetTypeNotSupported,

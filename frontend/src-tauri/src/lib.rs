@@ -35,7 +35,14 @@ pub fn run() {
             commands::note_commands::list_notes,
             commands::note_commands::open_note,
             commands::note_commands::save_note,
-            commands::note_commands::update_note_details
+            commands::note_commands::update_note_details,
+            commands::note_commands::trash_note,
+            commands::note_commands::list_trash,
+            commands::note_commands::restore_note,
+            commands::note_commands::delete_note_forever,
+            commands::note_commands::list_note_history,
+            commands::note_commands::open_note_version,
+            commands::note_commands::restore_note_version
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

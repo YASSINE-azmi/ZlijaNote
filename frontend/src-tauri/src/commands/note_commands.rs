@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::application::note_service::{CreateNoteInput, NoteService};
 use crate::application::project_service::ProjectService;
+use crate::commands::project_commands::ProjectResponse;
 use crate::domain::note::Note;
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -145,6 +146,92 @@ pub fn update_note_details(request: UpdateNoteDetailsRequest) -> Result<NoteResp
     let note = NoteService::update_details(path, input, &request.tags, now)
         .map_err(|e| format!("Failed to update note details: {}", e))?;
 
+    Ok(note.into())
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct NoteVersionRequest {
+    pub note_path: String,
+    /// A history file name from `list_note_history`.
+    pub file_name: String,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct NoteVersionResponse {
+    pub file_name: String,
+    #[serde(with = "time::serde::rfc3339")]
+    pub saved_at: OffsetDateTime,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct NotePartsResponse {
+    pub html: String,
+    pub css: String,
+}
+
+/// Moves the note to the Trash; returns the Project (its pins may have changed).
+#[tauri::command]
+pub fn trash_note(request: OpenNoteRequest) -> Result<ProjectResponse, String> {
+    let now = OffsetDateTime::now_utc();
+    let project = NoteService::trash_note(Path::new(&request.note_path), now)
+        .map_err(|e| format!("Failed to move note to Trash: {}", e))?;
+    Ok(project.into())
+}
+
+#[tauri::command]
+pub fn list_trash(request: ListNotesRequest) -> Result<Vec<NoteResponse>, String> {
+    let project = ProjectService::open_project(Path::new(&request.project_path))
+        .map_err(|e| format!("Failed to open project: {}", e))?;
+    let notes =
+        NoteService::list_trash(&project).map_err(|e| format!("Failed to list Trash: {}", e))?;
+    Ok(notes.into_iter().map(Into::into).collect())
+}
+
+/// `notePath` is the note's path inside `trash/`.
+#[tauri::command]
+pub fn restore_note(request: OpenNoteRequest) -> Result<NoteResponse, String> {
+    let note = NoteService::restore_note(Path::new(&request.note_path))
+        .map_err(|e| format!("Failed to restore note: {}", e))?;
+    Ok(note.into())
+}
+
+/// `notePath` is the note's path inside `trash/`.
+#[tauri::command]
+pub fn delete_note_forever(request: OpenNoteRequest) -> Result<(), String> {
+    NoteService::delete_forever(Path::new(&request.note_path))
+        .map_err(|e| format!("Failed to delete note: {}", e))
+}
+
+#[tauri::command]
+pub fn list_note_history(request: OpenNoteRequest) -> Result<Vec<NoteVersionResponse>, String> {
+    let versions = NoteService::list_history(Path::new(&request.note_path))
+        .map_err(|e| format!("Failed to list history: {}", e))?;
+    Ok(versions
+        .into_iter()
+        .map(|(file_name, saved_at)| NoteVersionResponse {
+            file_name,
+            saved_at,
+        })
+        .collect())
+}
+
+#[tauri::command]
+pub fn open_note_version(request: NoteVersionRequest) -> Result<NotePartsResponse, String> {
+    let path = Path::new(&request.note_path);
+    let (html, css) = NoteService::open_version(path, &request.file_name)
+        .map_err(|e| format!("Failed to open version: {}", e))?;
+    Ok(NotePartsResponse { html, css })
+}
+
+#[tauri::command]
+pub fn restore_note_version(request: NoteVersionRequest) -> Result<NoteResponse, String> {
+    let path = Path::new(&request.note_path);
+    let now = OffsetDateTime::now_utc();
+    let note = NoteService::restore_version(path, &request.file_name, now)
+        .map_err(|e| format!("Failed to restore version: {}", e))?;
     Ok(note.into())
 }
 

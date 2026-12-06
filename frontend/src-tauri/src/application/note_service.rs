@@ -8,6 +8,7 @@ use crate::domain::note::{clean_tags, Note, NoteMetadata, NoteTitle};
 use crate::domain::project::Project;
 use crate::error::AppError;
 use crate::infrastructure::note_repository::NoteRepository;
+use crate::infrastructure::project_repository::ProjectRepository;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CreateNoteInput {
@@ -46,6 +47,50 @@ impl NoteService {
         NoteRepository::save_note(note_path, html, css, now)
     }
 
+    /// Moves a note to the Trash and unpins it; returns the updated Project.
+    pub fn trash_note(note_path: &Path, now: OffsetDateTime) -> Result<Project, AppError> {
+        let note = NoteRepository::trash_note(note_path)?;
+        let project_dir = note
+            .path()
+            .parent()
+            .and_then(Path::parent)
+            .ok_or(AppError::NotePathIsInvalid)?;
+        let project = ProjectRepository::open_project(project_dir)?;
+        let id = note.metadata().note_id;
+        if project.metadata().pinned_notes.contains(&id) {
+            return ProjectRepository::set_note_pinned(&project, id, false, now);
+        }
+        Ok(project)
+    }
+
+    pub fn list_trash(project: &Project) -> Result<Vec<Note>, AppError> {
+        NoteRepository::list_trash(project)
+    }
+
+    pub fn restore_note(trash_path: &Path) -> Result<Note, AppError> {
+        NoteRepository::restore_note(trash_path)
+    }
+
+    pub fn delete_forever(trash_path: &Path) -> Result<(), AppError> {
+        NoteRepository::delete_forever(trash_path)
+    }
+
+    pub fn list_history(note_path: &Path) -> Result<Vec<(String, OffsetDateTime)>, AppError> {
+        NoteRepository::list_history(note_path)
+    }
+
+    pub fn open_version(note_path: &Path, file_name: &str) -> Result<(String, String), AppError> {
+        NoteRepository::open_version(note_path, file_name)
+    }
+
+    pub fn restore_version(
+        note_path: &Path,
+        file_name: &str,
+        now: OffsetDateTime,
+    ) -> Result<Note, AppError> {
+        NoteRepository::restore_version(note_path, file_name, now)
+    }
+
     pub fn update_details(
         note_path: &Path,
         input: CreateNoteInput,
@@ -63,7 +108,6 @@ mod tests {
     use super::*;
     use crate::domain::project::{ProjectMetadata, ProjectName};
     use crate::domain::workspace::WorkspaceName;
-    use crate::infrastructure::project_repository::ProjectRepository;
     use crate::infrastructure::workspace_repository::WorkspaceRepository;
     use tempfile::tempdir;
     use time::macros::datetime;
@@ -139,5 +183,28 @@ mod tests {
             Err(AppError::NoteTitleIsEmpty)
         ));
         assert_eq!(std::fs::read_to_string(note.path()).unwrap(), before);
+    }
+
+    #[test]
+    fn test_trash_note_unpins_it() {
+        let temp = tempdir().unwrap();
+        let now = datetime!(2026-12-05 10:00:00 UTC);
+        let name = WorkspaceName::new("WS").unwrap();
+        let workspace = WorkspaceRepository::create_workspace(temp.path(), name).unwrap();
+        let name = ProjectName::new("Rust").unwrap();
+        let metadata = ProjectMetadata::new(name, String::new(), now);
+        let project = ProjectRepository::create_project(&workspace, metadata).unwrap();
+        let input = CreateNoteInput {
+            title: "Pinned".to_string(),
+            description: String::new(),
+        };
+        let note = NoteService::create_note(&project, input, now).unwrap();
+        let id = note.metadata().note_id;
+        ProjectRepository::set_note_pinned(&project, id, true, now).unwrap();
+
+        let project = NoteService::trash_note(note.path(), now).unwrap();
+
+        assert!(project.metadata().pinned_notes.is_empty());
+        assert_eq!(NoteService::list_trash(&project).unwrap().len(), 1);
     }
 }
