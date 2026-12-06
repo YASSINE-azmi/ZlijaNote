@@ -172,9 +172,10 @@ app may suggest a fix or offer Format, but never changes the source on its own.
   deletable
 - v0.1.0-alpha as the first official release (alpha, not v0.1.0, because the
   editor is a first experimental version)
-- First platform: Arch Linux / Linux
-- First distribution: AppImage; AUR after the first version succeeds on Arch;
-  then consider Flatpak, `.deb`, and `.rpm`; Windows and macOS later
+- First platforms: Windows and Linux (Arch first)
+- First distribution: a Windows installer (`.exe`) and a Linux AppImage; AUR
+  after the first version succeeds on Arch; then consider Flatpak, `.deb`, and
+  `.rpm`; macOS later
 
 ## 9. Out of scope for v0.1.0-alpha
 
@@ -187,7 +188,7 @@ app may suggest a fix or offer Format, but never changes the source on its own.
 - "People" inside Project (as a real feature)
 - Video and audio as independent elements
 - Mobile support
-- Windows and macOS releases
+- macOS releases
 - Global CSS templates
 - Custom editor engine (replacing GrapesJS)
 - Plugins marketplace
@@ -200,7 +201,7 @@ app may suggest a fix or offer Format, but never changes the source on its own.
 v0.1 is not "done when it works for me". It is done only when a brand-new user
 succeeds at these scenarios:
 
-1. Installs the app on Arch Linux and opens it successfully
+1. Installs the app on Windows or Arch Linux and opens it successfully
 2. Chooses a Workspace on first run
 3. Creates a new Project with a name and optional banner
 4. Creates an empty Note in HTML format
@@ -223,7 +224,8 @@ succeeds at these scenarios:
 20. Opens the `.html` file outside the app in a browser and sees the core
     content correctly
 21. No note can execute JavaScript or access device files
-22. The app is built as an AppImage and works on another Linux machine
+22. The app is built as a Windows installer and an AppImage, and works on another
+    Windows and Linux machine
 
 ## 11. Tech stack
 

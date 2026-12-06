@@ -137,8 +137,8 @@ Nothing the user makes is ever lost by accident.
 Ship it to real people.
 
 - Checklist: [`docs/release-checklist.md`](docs/release-checklist.md); notes in [`CHANGELOG.md`](CHANGELOG.md)
-- AppImage built in CI
-- Tested on a fresh Arch Linux machine against all 22 scenarios
+- Windows installer and Linux AppImage built in CI
+- Tested on a fresh Windows and a fresh Arch Linux machine against all 22 scenarios
 - Release notes and the `v0.1.0-alpha` tag
 - Scenarios: 1, 22
 
@@ -148,7 +148,7 @@ Not planned in detail yet. Taken from the product spec, roughly in the order
 they are expected:
 
 - AUR package, then Flatpak, `.deb`, and `.rpm`
-- Windows and macOS releases
+- macOS release, and a code-signed Windows installer
 - Custom font import
 - ZlijaNote Core — the project's own editor engine, replacing GrapesJS
 

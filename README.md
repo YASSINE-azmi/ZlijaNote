@@ -10,12 +10,20 @@ ZlijaNote turns every note into a real, portable `.html` file: your note is a ge
 
 ## Download
 
-ZlijaNote is published for Linux as an AppImage (tested on Arch Linux first).
+Get the files from the [latest release](https://github.com/YASSINE-azmi/ZlijaNote/releases).
+`SHA256SUMS` lists the checksum of each file.
 
-1. Download `ZlijaNote_<version>_amd64.AppImage` and `SHA256SUMS` from the
-   [latest release](https://github.com/YASSINE-azmi/ZlijaNote/releases).
-2. Check the file: `sha256sum -c SHA256SUMS`
-3. Make it executable and run it:
+**Windows 10/11**
+
+1. Download `ZlijaNote_<version>_x64-setup.exe` and run it. It installs for your
+   user only; no administrator rights needed.
+2. The installer is not code-signed yet, so Windows may say "Windows protected
+   your PC". Click **More info → Run anyway**.
+
+**Linux** (tested on Arch Linux first)
+
+1. Download `ZlijaNote_<version>_amd64.AppImage`.
+2. Make it executable and run it:
 
    ```sh
    chmod +x ZlijaNote_*_amd64.AppImage
@@ -46,11 +54,11 @@ To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 - Trash with restore, manual ZIP backup, basic version history (last 30 versions per note)
 - Eye-friendly light/dark theme inspired by Moroccan zellige colors
 - English UI; note content supports all languages (RTL included)
-- Linux desktop app, distributed as AppImage (Arch Linux first)
+- Desktop app for Windows (installer) and Linux (AppImage, Arch Linux first)
 
 ### Explicitly out of scope for v0.1
 
-JavaScript in notes, encryption, cloud sync (OneDrive/Google Drive), real-time collaboration, video/audio elements, mobile support, Windows/macOS releases, plugins marketplace, AI writing, full-content search, custom editor engine (ZlijaNote Core comes after product maturity).
+JavaScript in notes, encryption, cloud sync (OneDrive/Google Drive), real-time collaboration, video/audio elements, mobile support, macOS releases, plugins marketplace, AI writing, full-content search, custom editor engine (ZlijaNote Core comes after product maturity).
 
 ## Workspace layout
 

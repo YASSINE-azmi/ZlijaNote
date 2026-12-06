@@ -7,7 +7,7 @@ All notable changes to ZlijaNote are written here. The format follows
 ## [0.1.0-alpha] - Unreleased
 
 The first public version: a local-first note editor where every note is a real,
-portable `.html` file. Linux only, distributed as an AppImage.
+portable `.html` file. For Windows (installer) and Linux (AppImage).
 
 This is an **alpha**: expect rough edges, and keep backups of notes you care
 about (the app can make them for you, see below).
@@ -69,7 +69,9 @@ about (the app can make them for you, see below).
 
 ### Known limitations
 
-- Linux AppImage only; Windows and macOS builds are not published yet.
+- The Windows installer is not code-signed yet: Windows SmartScreen shows
+  "Windows protected your PC" the first time. Click **More info → Run anyway**.
+- No macOS build yet.
 - Ctrl+B in Visual text inserts `<b>`, which is not in the whitelist; use the
   toolbar's **B** button instead.
 - Ticking a checklist box is not saved yet.

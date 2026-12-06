@@ -1,17 +1,17 @@
 name: Release
 
-# Builds the Linux AppImage.
-# - Run it by hand (Actions → Release → Run workflow) to get a test build as a
-#   downloadable artifact.
-# - Pull requests that touch packaging build it too, as a check.
-# - Pushing a `v*` tag also creates a *draft* GitHub release with the AppImage
-#   and its checksum attached. Nothing is public until a maintainer publishes it.
+# Builds the Linux AppImage and the Windows installer.
+# - Run it by hand (Actions → Release → Run workflow) to get test builds as
+#   downloadable artifacts.
+# - Pull requests that touch packaging build them too, as a check.
+# - Pushing a `v*` tag also creates a *draft* GitHub release with both files and
+#   their checksums attached. Nothing is public until a maintainer publishes it.
 
 on:
   push:
     tags:
       - "v*"
-  # Pull requests that change the packaging build the AppImage too (no release).
+  # Pull requests that change the packaging build both too (no release).
   pull_request:
     paths:
       - ".github/workflows/release.yml"
@@ -27,13 +27,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  appimage:
-    name: Build AppImage
+  linux:
+    name: Build Linux AppImage
     # The oldest supported Ubuntu with webkit2gtk-4.1: an AppImage only runs on
     # systems with the same or a newer glibc than the one it was built on.
     runs-on: ubuntu-22.04
-    permissions:
-      contents: write # only used to create the draft release on tags
 
     steps:
       - name: Checkout repository
@@ -74,24 +72,72 @@ jobs:
         working-directory: frontend
         run: npm run tauri build -- --bundles appimage
 
-      - name: Collect AppImage and checksum
-        id: collect
-        run: |
-          mkdir dist
-          cp frontend/src-tauri/target/release/bundle/appimage/*.AppImage dist/
-          cd dist
-          sha256sum *.AppImage > SHA256SUMS
-          cat SHA256SUMS
+      - name: Upload test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: zlijanote-linux
+          path: frontend/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows installer
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # NSIS, not MSI: MSI versions cannot carry a text pre-release like `-alpha`.
+      - name: Build installer
+        working-directory: frontend
+        run: npm run tauri build -- --bundles nsis
 
       - name: Upload test build
         uses: actions/upload-artifact@v4
         with:
-          name: zlijanote-appimage
-          path: dist/
+          name: zlijanote-windows
+          path: frontend/src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
 
+  release:
+    name: Create draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only to create the draft release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download both builds
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write checksums
+        working-directory: dist
+        run: |
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+
       - name: Create draft release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
