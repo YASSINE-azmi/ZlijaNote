@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { ask, message } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import CodeEditor from "./CodeEditor";
 import CreateNoteModal from "./CreateNote";
 import VisualEditor from "./VisualEditor";
 import { notesBaseUrl, projectOfNote } from "../assets";
+import { resolveLink } from "../links";
 import type { NoteResponse } from "../notes";
 import { timeAgo } from "../time";
 
@@ -11,6 +14,8 @@ interface NoteEditorProps {
   notePath: string;
   onDirtyChange: (dirty: boolean) => void;
   onSaved: (note: NoteResponse) => void;
+  /** Open another note of this project (the app asks first if there are unsaved changes). */
+  onOpenNote: (notePath: string) => void;
 }
 
 interface OpenNoteResponse {
@@ -28,20 +33,29 @@ const TABS: Tab[] = ["Code", "Preview", "Visual"];
 const AUTO_SAVE_DELAY_MS = 3_000;
 
 /**
- * The Preview document. The iframe is sandboxed without scripts, and this CSP blocks every
- * network request except the project's own images, so a note can neither run code nor reach
- * the internet. `<base href>` makes `../assets/x.png` load from the project (RFC-0007);
- * `target="_blank"` sends links to a new window, which the sandbox refuses (links come in
- * milestone 9).
+ * The Preview document (RFC-0005, RFC-0007, RFC-0008):
+ * - the iframe is sandboxed with scripts but without same-origin, popups, forms, or top
+ *   navigation, so it cannot reach the app;
+ * - the CSP lets only our nonce-tagged script run (never a `<script>` in the note) and loads
+ *   nothing from the network except the project's own images;
+ * - `<base href>` makes `../assets/x.png` and `./other-note.html` resolve inside the project;
+ * - our script turns every link click into a message to the app, which decides what to open.
  */
-function previewDocument(html: string, css: string, baseUrl: string) {
+function previewDocument(html: string, css: string, baseUrl: string, nonce: string) {
   const assetsOrigin = baseUrl.split("/").slice(0, 3).join("/");
   return `<!DOCTYPE html><html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: ${assetsOrigin}">
-<base href="${baseUrl}" target="_blank"><style>${css}</style></head><body>${html}</body></html>`;
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: ${assetsOrigin}; script-src 'nonce-${nonce}'">
+<base href="${baseUrl}" target="_blank">
+<script nonce="${nonce}">document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a[href]");
+  if (!a) return;
+  e.preventDefault();
+  parent.postMessage({ zlijanoteLink: a.getAttribute("href") }, "*");
+}, true);</script>
+<style>${css}</style></head><body>${html}</body></html>`;
 }
 
-export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEditorProps) {
+export default function NoteEditor({ notePath, onDirtyChange, onSaved, onOpenNote }: NoteEditorProps) {
   const [note, setNote] = useState<NoteResponse | null>(null);
   const [html, setHtml] = useState("");
   const [css, setCss] = useState("");
@@ -118,6 +132,23 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  const openLink = async (href: string) => {
+    const target = resolveLink(href, notesBaseUrl(projectPath), projectPath);
+    if (target.kind === "note") onOpenNote(target.notePath);
+    else if (target.kind === "web") {
+      const ok = await ask(`Open this link in your browser?\n\n${target.url}`, {
+        title: "Open link",
+        kind: "warning",
+        okLabel: "Open",
+        cancelLabel: "Cancel",
+      });
+      if (ok) await openUrl(target.url).catch((err) => setError(String(err)));
+    } else if (target.kind === "unsupported") {
+      const text = `Only links to other notes (./note.html) and web pages can be opened.\n\n${target.href}`;
+      await message(text, { title: "Link not opened" });
+    }
+  };
 
   const switchTo = (next: { tab?: Tab; language?: Language }) => {
     save();
@@ -225,7 +256,7 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
               />
             </>
           )}
-          {tab === "Preview" && note !== null && <Preview html={html} css={css} baseUrl={notesBaseUrl(projectPath)} />}
+          {tab === "Preview" && note !== null && <Preview html={html} css={css} baseUrl={notesBaseUrl(projectPath)} onLink={openLink} />}
           {tab === "Visual" && note !== null && blocksPanel && stylePanel && (
             <VisualEditor
               key={notePath}
@@ -293,19 +324,44 @@ export default function NoteEditor({ notePath, onDirtyChange, onSaved }: NoteEdi
   );
 }
 
-function Preview({ html, css, baseUrl }: { html: string; css: string; baseUrl: string }) {
+function Preview({
+  html,
+  css,
+  baseUrl,
+  onLink,
+}: {
+  html: string;
+  css: string;
+  baseUrl: string;
+  onLink: (href: string) => void;
+}) {
   const [reloads, setReloads] = useState(0);
   const loads = useRef(0);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const onLinkRef = useRef(onLink);
+  onLinkRef.current = onLink;
+  // A fresh nonce per document, so the note cannot guess it to run its own script.
+  const nonce = useMemo(() => crypto.randomUUID(), [html, css, baseUrl, reloads]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      // Only messages from this frame, and only the shape our script sends.
+      if (event.source !== frameRef.current?.contentWindow) return;
+      const href = (event.data as { zlijanoteLink?: unknown } | null)?.zlijanoteLink;
+      if (typeof href === "string") onLinkRef.current(href);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
 
   return (
     <iframe
+      ref={frameRef}
       key={reloads}
       title="Note preview"
-      sandbox=""
-      srcDoc={previewDocument(html, css, baseUrl)}
-      // A second load means the frame navigated away (e.g. a link with target="_self"):
-      // put the note back. shortcut: the other page is still fetched once (scripts stay
-      // blocked by the sandbox); handle links properly in milestone 9.
+      sandbox="allow-scripts"
+      srcDoc={previewDocument(html, css, baseUrl, nonce)}
+      // A second load means the frame navigated away anyway: put the note back.
       onLoad={() => {
         loads.current += 1;
         if (loads.current > 1) {

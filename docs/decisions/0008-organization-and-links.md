@@ -71,16 +71,38 @@ Links were moved here from milestone 8 (RFC-0007).
 
 ### 3.6 Links in Preview (PR b)
 
-Designed in PR (b): `./other-note.html` opens that note in the app (asking first
-if there are unsaved changes); `https://…` asks before opening in the system
-browser; anything else does nothing and says why. Preview stays unable to run
-the note's own scripts or reach the network.
+A sandbox without scripts cannot report clicks, so Preview changes from
+`sandbox=""` to `sandbox="allow-scripts"`, still **without** `allow-same-origin`,
+`allow-popups`, `allow-forms`, or `allow-top-navigation`:
+
+- The CSP adds `script-src 'nonce-<random>'` with a new random nonce for every
+  render. Only the app's own ~5-line script carries it, so a `<script>` or an
+  `onclick` in the note (possible in unsaved text) still never runs.
+- That script catches every click on `a[href]`, cancels it, and posts the raw
+  `href` to the app. The app accepts messages only from that frame's window and
+  only with that shape.
+- The frame keeps its opaque origin: no access to the app, Tauri, or files, and
+  the CSP still blocks the network (except the project's images).
+
+The app resolves the `href` against the note's `zlija://…/notes/` base:
+
+| Link | Result |
+|---|---|
+| `./other.html`, `other.html#part` (a `.html` file in the same `notes/` folder) | Opens that note in the app; unsaved changes ask first, as when clicking the sidebar |
+| `https://…`, `http://…`, `mailto:…` | "Open this link in your browser?" → the system browser, through Tauri's official `opener` plugin (only `http`, `https`, `mailto`, `tel` are allowed) |
+| `#section` | Nothing |
+| Anything else (`../assets/x.png`, another project, `file:`, `javascript:`) | A short message: only note and web links open |
+
+Links in the Visual canvas are not followed (GrapesJS selects them for editing).
+A missing target note shows the usual "Note not found" error in the editor.
 
 ## 4. Drawbacks & Trade-offs
 
 - Search is title-only by decision; full-text search is out of scope for v0.1.
 - Renaming a note does not rename its file (RFC-0004); links by file name keep
   working.
+- Preview now allows scripts, limited by a per-render nonce to the app's own
+  click handler; a CSP bug there would matter more than before.
 - Pinned ids of deleted notes stay in `project.zlija.json` until milestone 10
   (Trash) cleans them up; they are ignored.
 

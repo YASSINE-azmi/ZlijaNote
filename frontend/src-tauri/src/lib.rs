@@ -13,6 +13,7 @@ fn get_backend_status() -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_log::Builder::new().build())
         .register_uri_scheme_protocol("zlija", |_ctx, request| {
             commands::asset_commands::serve_asset(&request)
