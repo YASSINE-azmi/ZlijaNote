@@ -66,7 +66,7 @@ export default function HistoryDialog({ notePath, baseUrl, dirty, onClose, onRes
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[0.0625rem]"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
@@ -76,10 +76,10 @@ export default function HistoryDialog({ notePath, baseUrl, dirty, onClose, onRes
         role="dialog"
         aria-modal="true"
         aria-labelledby="history-title"
-        className="flex h-[80vh] w-full max-w-[1000px] flex-col rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
+        className="flex h-[min(80vh,100%)] w-full max-w-[62.5rem] flex-col rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
       >
         <header className="flex items-center justify-between">
-          <h2 id="history-title" className="text-[20px] font-medium">
+          <h2 id="history-title" className="text-[1.25rem] font-medium">
             History
           </h2>
           <button
@@ -93,7 +93,7 @@ export default function HistoryDialog({ notePath, baseUrl, dirty, onClose, onRes
             <img src="/assets/ui/close-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
           </button>
         </header>
-        <p className="mt-1 text-[14px] text-ink-soft">
+        <p className="mt-1 text-[0.875rem] text-ink-soft">
           The last 30 saved versions. Restoring keeps the current note as a new version first.
         </p>
 
@@ -104,7 +104,7 @@ export default function HistoryDialog({ notePath, baseUrl, dirty, onClose, onRes
         )}
 
         <div className="mt-3 flex min-h-0 flex-1 gap-4">
-          <ul aria-label="Saved versions" className="w-[220px] shrink-0 overflow-y-auto">
+          <ul aria-label="Saved versions" className="w-[13.75rem] shrink-0 overflow-y-auto">
             {versions?.length === 0 && <li className="text-sm text-muted">No saved versions yet.</li>}
             {versions?.map((version) => (
               <li key={version.fileName}>
@@ -112,28 +112,28 @@ export default function HistoryDialog({ notePath, baseUrl, dirty, onClose, onRes
                   type="button"
                   aria-current={version.fileName === selected}
                   onClick={() => setSelected(version.fileName)}
-                  className={`w-full cursor-pointer rounded-lg px-3 py-2 text-left text-[13px] transition-colors hover:bg-hover ${
+                  className={`w-full cursor-pointer rounded-lg px-3 py-2 text-left text-[0.8125rem] transition-colors hover:bg-hover ${
                     version.fileName === selected ? "bg-neutral font-bold" : ""
                   }`}
                 >
                   {new Date(version.savedAt).toLocaleString()}
-                  <span className="block text-[11px] font-normal text-muted">{timeAgo(version.savedAt)}</span>
+                  <span className="block text-[0.6875rem] font-normal text-muted">{timeAgo(version.savedAt)}</span>
                 </button>
               </li>
             ))}
           </ul>
-          <div className="flex min-w-0 flex-1 overflow-hidden rounded-[12px] border border-line">
+          <div className="flex min-w-0 flex-1 overflow-hidden rounded-[0.75rem] border border-line">
             {parts && <Preview html={parts.html} css={parts.css} baseUrl={baseUrl} onLink={() => {}} />}
           </div>
         </div>
 
         <footer className="mt-4 flex items-center justify-end gap-4">
-          {dirty && <span className="text-[13px] text-ink-soft">Save your changes first to restore a version.</span>}
+          {dirty && <span className="text-[0.8125rem] text-ink-soft">Save your changes first to restore a version.</span>}
           <button
             type="button"
             onClick={restore}
             disabled={!selected || dirty || busy}
-            className="h-[30px] cursor-pointer rounded-lg bg-primary px-4 text-[16px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-[1.875rem] cursor-pointer rounded-lg bg-primary px-4 text-[1rem] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Restoring…" : "Restore this version"}
           </button>

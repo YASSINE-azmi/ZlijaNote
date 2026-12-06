@@ -58,7 +58,7 @@ export default function TrashDialog({ projectPath, onClose, onChanged }: TrashDi
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-5 backdrop-blur-[0.0625rem]"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
@@ -68,10 +68,10 @@ export default function TrashDialog({ projectPath, onClose, onChanged }: TrashDi
         role="dialog"
         aria-modal="true"
         aria-labelledby="trash-title"
-        className="flex max-h-[80vh] w-full max-w-[590px] flex-col rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
+        className="flex max-h-[80vh] w-full max-w-[36.875rem] flex-col rounded-2xl bg-page p-5 font-mono text-ink shadow-2xl"
       >
         <header className="flex items-center justify-between">
-          <h2 id="trash-title" className="text-[20px] font-medium">
+          <h2 id="trash-title" className="text-[1.25rem] font-medium">
             Trash
           </h2>
           <button
@@ -85,7 +85,7 @@ export default function TrashDialog({ projectPath, onClose, onChanged }: TrashDi
             <img src="/assets/ui/close-dark.svg" alt="" width={36} height={36} className="hidden dark:block" />
           </button>
         </header>
-        <p className="mt-1 text-[14px] text-ink-soft">Deleted notes stay here until you delete them forever.</p>
+        <p className="mt-1 text-[0.875rem] text-ink-soft">Deleted notes stay here until you delete them forever.</p>
 
         {error && (
           <p role="alert" className="mt-2 rounded-lg bg-red-100 px-3 py-1 text-sm text-red-800">
@@ -98,14 +98,14 @@ export default function TrashDialog({ projectPath, onClose, onChanged }: TrashDi
           {notes?.map((note) => (
             <li key={note.path} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-medium">{note.title}</span>
-                <span className="text-[11px] text-muted">Updated {timeAgo(note.updatedAt)}</span>
+                <span className="block truncate text-[0.9375rem] font-medium">{note.title}</span>
+                <span className="text-[0.6875rem] text-muted">Updated {timeAgo(note.updatedAt)}</span>
               </span>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => act("restore_note", note)}
-                className="h-[26px] shrink-0 cursor-pointer rounded-lg bg-primary px-3 text-[13px] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-50"
+                className="h-[1.625rem] shrink-0 cursor-pointer rounded-lg bg-primary px-3 text-[0.8125rem] font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-50"
               >
                 Restore
               </button>
@@ -113,7 +113,7 @@ export default function TrashDialog({ projectPath, onClose, onChanged }: TrashDi
                 type="button"
                 disabled={busy}
                 onClick={() => act("delete_note_forever", note)}
-                className="h-[26px] shrink-0 cursor-pointer rounded-lg px-2 text-[13px] text-red-700 underline transition-colors hover:bg-hover disabled:opacity-50 dark:text-red-400"
+                className="h-[1.625rem] shrink-0 cursor-pointer rounded-lg px-2 text-[0.8125rem] text-red-700 underline transition-colors hover:bg-hover disabled:opacity-50 dark:text-red-400"
               >
                 Delete forever
               </button>

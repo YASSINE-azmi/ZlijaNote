@@ -48,17 +48,17 @@ export default function ProjectList({
   useEffect(loadProjects, [loadProjects]);
 
   return (
-    <aside className="flex h-screen w-[270px] shrink-0 flex-col bg-panel font-mono text-ink">
-      <img src="/assets/ui/sidebar-header.svg" alt="ZlijaNote" width={270} height={80} className="dark:hidden" />
-      <img src="/assets/ui/sidebar-header-dark.svg" alt="ZlijaNote" width={270} height={80} className="hidden dark:block" />
+    <aside className="@container flex h-screen w-[clamp(14rem,19vw,16.875rem)] shrink-0 flex-col bg-panel font-mono text-ink">
+      <img src="/assets/ui/sidebar-header.svg" alt="ZlijaNote" width={270} height={80} className="h-auto w-full dark:hidden" />
+      <img src="/assets/ui/sidebar-header-dark.svg" alt="ZlijaNote" width={270} height={80} className="hidden h-auto w-full dark:block" />
 
       <button
         type="button"
         onClick={onSwitchWorkspace}
         title={`${workspace.path} — switch workspace`}
-        className="-mt-0.5 flex h-[60px] cursor-pointer items-center justify-between border border-line px-4 text-left transition-colors hover:bg-hover"
+        className="-mt-0.5 flex h-[3.75rem] cursor-pointer items-center justify-between border border-line px-4 text-left transition-colors hover:bg-hover"
       >
-        <span className="truncate text-[24px] font-bold uppercase tracking-[0.48px]">
+        <span className="truncate text-[1.5rem] font-bold uppercase tracking-[0.03rem] @max-[16rem]:text-[1.25rem]">
           {workspace.name}
         </span>
         <img
@@ -77,8 +77,8 @@ export default function ProjectList({
         />
       </button>
 
-      <div className="flex items-center justify-between pl-4 pr-[7px] pt-[23px]">
-        <h2 className="text-[24px] font-bold tracking-[0.48px]">PROJECTS</h2>
+      <div className="flex items-center justify-between pl-4 pr-[0.4375rem] pt-[1.4375rem]">
+        <h2 className="text-[1.5rem] font-bold tracking-[0.03rem] @max-[16rem]:text-[1.25rem]">PROJECTS</h2>
         <button
           type="button"
           onClick={() => setIsCreateModalOpen(true)}
@@ -92,7 +92,7 @@ export default function ProjectList({
 
       {error && <p className="px-4 pt-2 text-xs text-red-600">Error: {error}</p>}
 
-      <ul className="mt-[13px] flex min-h-0 flex-1 flex-col gap-[11px] overflow-y-auto px-[10px] pb-4">
+      <ul className="mt-[0.8125rem] flex min-h-0 flex-1 flex-col gap-[0.6875rem] overflow-y-auto px-[0.625rem] pb-4">
         {projects.length === 0 && !error && (
           <li className="px-2 text-sm text-muted">No projects yet.</li>
         )}
@@ -102,20 +102,20 @@ export default function ProjectList({
               type="button"
               onClick={() => onOpenProject(project.path)}
               aria-current={project.path === activeProjectPath}
-              className={`flex h-[142px] w-full cursor-pointer flex-col rounded-lg border bg-card p-[6.4px] text-card-ink text-left transition-shadow hover:shadow-md ${
+              className={`flex h-[8.875rem] w-full cursor-pointer flex-col rounded-lg border bg-card p-[0.4rem] text-card-ink text-left transition-shadow hover:shadow-md ${
                 project.path === activeProjectPath
                   ? "border-primary ring-1 ring-primary"
                   : "border-banner/50"
               }`}
             >
               <Banner project={project} />
-              <p className="mt-[4px] truncate px-[10.7px] text-[16px] font-medium">
+              <p className="mt-[0.25rem] truncate px-[0.6687rem] text-[1rem] font-medium">
                 {project.name}
               </p>
-              <p className="truncate px-[10.7px] text-[10px] tracking-[-0.4px]">
+              <p className="truncate px-[0.6687rem] text-[0.625rem] tracking-[-0.025rem]">
                 {project.description}
               </p>
-              <p className="mt-auto self-end px-1 text-[10px] font-medium text-muted">
+              <p className="mt-auto self-end px-1 text-[0.625rem] font-medium text-muted">
                 {/* RFC 3339 date → design's yyyy/mm/dd */}
                 {project.updatedAt.slice(0, 10).replaceAll("-", "/")}
               </p>

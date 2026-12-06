@@ -11,9 +11,9 @@ interface CodeEditorProps {
 }
 
 const theme = EditorView.theme({
-  "&": { height: "100%", backgroundColor: "transparent", color: "var(--color-ink)", fontSize: "14px" },
+  "&": { height: "100%", backgroundColor: "transparent", color: "var(--color-ink)", fontSize: "0.875rem" },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "inherit", lineHeight: "18px" },
+  ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.125rem" },
   ".cm-content": { caretColor: "var(--color-ink)" },
   ".cm-gutters": { backgroundColor: "transparent", border: "none", color: "var(--color-muted)", fontWeight: "700" },
   ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "var(--color-hover)" },

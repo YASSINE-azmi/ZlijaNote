@@ -140,6 +140,22 @@ the source on its own.
 - Plain HTML/CSS files (storage format)
 - Later: ZlijaNote Core, a custom editor engine built after product maturity
 
+## Window and layout sizing
+
+The UI adapts its layout to the window instead of scaling like a picture, the
+way native desktop apps do:
+
+- Sizes are in `rem`, so Windows/Linux display scaling and zoom (Ctrl + / Ctrl − /
+  Ctrl 0) apply evenly.
+- The window opens at 1280×800, centered, and cannot shrink below 960×600.
+- Panels flex between a minimum and the Figma width (`clamp()`); the note editor's
+  header adapts to its own width with container queries: the title keeps
+  priority, the file name hides first, and the mode tabs move to a second row
+  on narrow windows.
+- Below 1440px the Visual editor's Components panel becomes a drawer opened
+  from the header, so the canvas keeps its space.
+- Dialogs and the Welcome screen fit short windows and scroll when needed.
+
 ## Distribution
 
 First release: v0.1.0-alpha as a Windows installer (NSIS `.exe`, per-user, not

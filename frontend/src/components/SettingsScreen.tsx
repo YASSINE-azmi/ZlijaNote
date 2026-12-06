@@ -21,7 +21,7 @@ export default function SettingsScreen({
 }: SettingsScreenProps) {
   return (
     <div className="flex h-screen flex-col bg-page font-mono text-ink">
-      <header className="h-[80px] shrink-0 overflow-hidden">
+      <header className="h-[5rem] shrink-0 overflow-hidden">
         <img
           src="/assets/ui/settings-header.svg"
           alt="ZlijaNote"
@@ -39,11 +39,11 @@ export default function SettingsScreen({
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Settings sections" className="w-[301px] shrink-0 bg-panel">
+        <nav aria-label="Settings sections" className="@container w-[clamp(15rem,21vw,18.8125rem)] shrink-0 bg-panel">
           <button
             type="button"
             onClick={onBack}
-            className="mx-[13px] mt-[17px] flex h-[35px] w-[280px] cursor-pointer items-center gap-[6px] rounded-lg bg-page pl-[7px] text-[24px] font-bold tracking-[-0.72px] transition-colors hover:bg-hover"
+            className="mx-[0.8125rem] mt-[1.0625rem] flex h-[2.1875rem] cursor-pointer items-center gap-[0.375rem] whitespace-nowrap rounded-lg bg-page pl-[0.4375rem] text-[1.5rem] font-bold tracking-[-0.045rem] transition-colors hover:bg-hover @max-[17rem]:text-[1.125rem]"
           >
             <img src="/assets/ui/back.svg" alt="" width={26} height={20} className="-scale-x-100 dark:hidden" />
             <img
@@ -56,14 +56,14 @@ export default function SettingsScreen({
             {backLabel}
           </button>
 
-          <h2 className="mt-[37px] pl-[46px] text-[32px] font-medium leading-[normal] tracking-[-0.96px]">GENERAL</h2>
+          <h2 className="mt-[2.3125rem] pl-[2.875rem] text-[2rem] font-medium leading-[normal] tracking-[-0.06rem] @max-[17rem]:pl-[1.5rem] @max-[17rem]:text-[1.5rem]">GENERAL</h2>
 
-          <ul className="mt-[9px] flex flex-col gap-1">
+          <ul className="mt-[0.5625rem] flex flex-col gap-1">
             <li>
               {/* Only Appearance has settings in v0.1; Editor, Workspace, Security and About come later. */}
               <span
                 aria-current="page"
-                className="flex h-[48px] items-center bg-row pl-[49px] text-[24px] font-medium tracking-[-0.72px]"
+                className="flex h-[3rem] items-center bg-row pl-[3.0625rem] text-[1.5rem] font-medium tracking-[-0.045rem] @max-[17rem]:pl-[1.5rem] @max-[17rem]:text-[1.25rem]"
               >
                 Appearance
               </span>
@@ -71,15 +71,15 @@ export default function SettingsScreen({
           </ul>
         </nav>
 
-        <main className="flex-1 overflow-y-auto p-10">
-          <h1 className="text-[32px] font-medium tracking-[-0.96px]">Appearance</h1>
+        <main className="flex-1 overflow-y-auto p-[clamp(1.25rem,3vw,2.5rem)]">
+          <h1 className="text-[2rem] font-medium tracking-[-0.06rem]">Appearance</h1>
 
           <fieldset className="mt-6 flex flex-col gap-3">
-            <legend className="mb-3 text-[20px] font-medium">Theme</legend>
+            <legend className="mb-3 text-[1.25rem] font-medium">Theme</legend>
             {THEME_OPTIONS.map(([value, label, hint]) => (
               <label
                 key={value}
-                className="flex w-full max-w-[420px] cursor-pointer items-center gap-3 rounded-lg border border-line px-4 py-3 transition-colors hover:bg-hover has-[:checked]:border-primary"
+                className="flex w-full max-w-[26.25rem] cursor-pointer items-center gap-3 rounded-lg border border-line px-4 py-3 transition-colors hover:bg-hover has-[:checked]:border-primary"
               >
                 <input
                   type="radio"
@@ -90,8 +90,8 @@ export default function SettingsScreen({
                   className="size-4 accent-primary"
                 />
                 <span className="flex flex-col">
-                  <span className="text-[16px] font-bold">{label}</span>
-                  <span className="text-[14px] text-muted">{hint}</span>
+                  <span className="text-[1rem] font-bold">{label}</span>
+                  <span className="text-[0.875rem] text-muted">{hint}</span>
                 </span>
               </label>
             ))}
